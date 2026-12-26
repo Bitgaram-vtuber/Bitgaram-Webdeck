@@ -1,0 +1,50 @@
+{
+  "Name": "Bitgaram WebDeck",
+  "Description": "Turns a phone browser into a configurable virtual Stream Deck (default 5x3) for OpenDeck. On the phone you can switch between custom pages, open folder keys (each page/folder has its own keys in OpenDeck), change rows/columns (1-8 each), key size (50-200%), swap key positions and set custom key labels. The phone web server starts OFF and is switched on from the control action or the local control page, which opens automatically in its own window when OpenDeck starts.",
+  "Author": "Bitgaram",
+  "Version": "1.0.0",
+  "UUID": "com.bitgaram.webdeck",
+  "CodePath": "plugin.js",
+  "CodePathWin": "WebDeck.exe",
+  "CodePathMac": "WebDeck.sh",
+  "CodePathLin": "WebDeck.sh",
+  "Nodejs": {
+    "Version": "20"
+  },
+  "SDKVersion": 2,
+  "DeviceNamespace": "bi",
+  "Icon": "icons/plugin",
+  "Category": "Bitgaram WebDeck",
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    },
+    {
+      "Platform": "mac",
+      "MinimumVersion": "10.15"
+    },
+    {
+      "Platform": "linux"
+    }
+  ],
+  "Actions": [
+    {
+      "UUID": "com.bitgaram.webdeck.control",
+      "Name": "WebDeck 서버 제어",
+      "Tooltip": "폰 웹 덱 서버를 켜고 끄고 접속 주소와 QR 코드를 확인합니다",
+      "Icon": "icons/control",
+      "States": [
+        {
+          "Image": "actionDefaultImage",
+          "Name": "WebDeck 제어"
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "pi/index.html"
+    }
+  ]
+}

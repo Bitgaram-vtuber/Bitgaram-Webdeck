@@ -1,0 +1,28 @@
+{
+  "name": "com.bitgaram.webdeck",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bitgaram WebDeck - use a smartphone browser as a configurable OpenDeck deck (default 5x3, rows/cols/size/edit)",
+  "main": "plugin.bundle.js",
+  "scripts": {
+    "start": "node plugin.js",
+    "fetch-runtime": "node scripts/fetch-runtime.js",
+    "fetch-adb": "node scripts/fetch-adb.js",
+    "build": "node build.js",
+    "build:js": "node build.js --js-only",
+    "check": "node scripts/check.js",
+    "dist": "node scripts/make-dist.js",
+    "dist:all": "node scripts/make-dist.js --all",
+    "installer": "node scripts/make-installer.js",
+    "release": "node build.js && node scripts/check.js && node scripts/make-dist.js && node scripts/make-installer.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

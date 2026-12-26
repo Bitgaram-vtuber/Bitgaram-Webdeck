@@ -1,0 +1,3905 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07080b">
+<meta name="color-scheme" content="dark">
+<!-- Applied before the first paint: restoring the saved theme in the body script
+     would flash the dark palette for one frame on every load. -->
+<script>
+(function () {
+  var mode = 'system';
+  try { mode = window.localStorage.getItem('webdeck.theme') || 'system'; } catch (err) { /* private mode */ }
+  if (mode !== 'dark' && mode !== 'light' && mode !== 'system') mode = 'system';
+  var resolved = mode;
+  if (mode === 'system') {
+    resolved = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+  }
+  document.documentElement.setAttribute('data-theme', resolved);
+  // The status bar and native controls have to match the very first frame too,
+  // not only after the first toggle.
+  var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+  if (schemeMeta) schemeMeta.setAttribute('content', resolved);
+  var colorMeta = document.querySelector('meta[name="theme-color"]');
+  if (colorMeta) colorMeta.setAttribute('content', resolved === 'light' ? '#eef1f6' : '#07080b');
+})();
+</script>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WebDeck">
+<meta name="application-name" content="WebDeck">
+<meta name="format-detection" content="telephone=no">
+<title>WebDeck</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  /* Palette. Dark is the default because the deck runs on a phone at night;
+     the light block below re-declares every value that carries contrast, so no
+     rule has to know which theme is active. `data-theme` is set on <html> by
+     the inline head script before the first paint, so there is no flash. */
+  :root {
+    color-scheme: dark;
+    --bg: #07080b;
+    --panel: #11141c;
+    --panel-hi: #171b26;
+    --line: rgba(255, 255, 255, 0.075);
+    --text: #e9edf5;
+    --muted: #8b93a7;
+    --accent: #6ea8ff;
+    --green: #3ddc97;
+    --amber: #ffb454;
+    --red: #ff6b6b;
+    --topbar-h: clamp(34px, 6.4vmin, 46px);
+    --pad: clamp(4px, 1.15vmin, 10px);
+    --gap: clamp(4px, 1.05vmin, 10px);
+
+    /* Surfaces, edges and shadows: the values that used to be inline rgba(). */
+    --app-glow: rgba(110, 168, 255, 0.10);
+    --surface-soft: rgba(255, 255, 255, 0.045);
+    --surface: rgba(255, 255, 255, 0.055);
+    --surface-hover: rgba(255, 255, 255, 0.10);
+    --surface-active: rgba(255, 255, 255, 0.14);
+    --edge: rgba(255, 255, 255, 0.10);
+    --edge-strong: rgba(255, 255, 255, 0.18);
+    --divider: rgba(255, 255, 255, 0.10);
+    --dock-top: rgba(255, 255, 255, 0.06);
+    --dock-a: rgba(10, 12, 17, 0.55);
+    --dock-b: rgba(10, 12, 17, 0.90);
+    --scrim: rgba(5, 6, 9, 0.74);
+    --scrim-soft: rgba(5, 6, 9, 0.60);
+    --card: rgba(17, 20, 28, 0.92);
+    --card-strong: rgba(17, 20, 28, 0.97);
+    --card-solid: rgba(17, 20, 28, 0.96);
+    --shadow-key: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 2px 6px rgba(0, 0, 0, 0.35);
+    --shadow-card: 0 18px 50px rgba(0, 0, 0, 0.55);
+    --shadow-card-strong: 0 18px 50px rgba(0, 0, 0, 0.60);
+    --shadow-toast: 0 10px 30px rgba(0, 0, 0, 0.50);
+    --key-text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    --hint-bg: rgba(10, 12, 17, 0.78);
+    --hint-text: rgba(233, 237, 245, 0.68);
+    --icon-idle: rgba(233, 237, 245, 0.52);
+    --icon-dim: rgba(233, 237, 245, 0.30);
+    --icon-hover: rgba(233, 237, 245, 0.60);
+    --brand-text: rgba(233, 237, 245, 0.62);
+    --brand-text-focus: rgba(233, 237, 245, 0.40);
+    --badge-bg: rgba(7, 8, 11, 0.84);
+    --dot-well: rgba(255, 255, 255, 0.13);
+    --dot-fill: rgba(255, 255, 255, 0.05);
+    --modebar-chip: rgba(0, 0, 0, 0.28);
+    --cancel-bg: rgba(0, 0, 0, 0.34);
+    --editbar-btn: rgba(0, 0, 0, 0.24);
+    --on-accent: #dbe9ff;
+    --on-amber: #ffe2b8;
+    --on-amber-soft: rgba(255, 226, 184, 0.80);
+    --on-amber-strong: #ffcf8a;
+    --on-accent-soft: rgba(219, 233, 255, 0.80);
+    --chip-x: rgba(139, 147, 167, 0.85);
+    --sep-text: rgba(139, 147, 167, 0.70);
+    --placeholder: rgba(139, 147, 167, 0.75);
+    --danger-text: #ffd2d2;
+    --spinner-track: rgba(255, 255, 255, 0.14);
+    --primary-a: #8cbaff;
+    --primary-b: #5b97f5;
+    --on-primary: #06101f;
+  }
+
+  /* Light theme. Same tokens, inverted for a bright room or daylight use. */
+  [data-theme="light"] {
+    color-scheme: light;
+    --bg: #eef1f6;
+    --panel: #ffffff;
+    --panel-hi: #f8fafd;
+    --line: rgba(15, 23, 42, 0.10);
+    --text: #16202e;
+    --muted: #5d6b80;
+    --accent: #2b6fe0;
+    --green: #0f9d63;
+    --amber: #a56404;
+    --red: #d23b3b;
+    --app-glow: rgba(43, 111, 224, 0.08);
+    --surface-soft: rgba(15, 23, 42, 0.04);
+    --surface: rgba(15, 23, 42, 0.05);
+    --surface-hover: rgba(15, 23, 42, 0.09);
+    --surface-active: rgba(15, 23, 42, 0.13);
+    --edge: rgba(15, 23, 42, 0.12);
+    --edge-strong: rgba(15, 23, 42, 0.22);
+    --divider: rgba(15, 23, 42, 0.12);
+    --dock-top: rgba(15, 23, 42, 0.08);
+    --dock-a: rgba(238, 241, 246, 0.72);
+    --dock-b: rgba(238, 241, 246, 0.96);
+    --scrim: rgba(233, 237, 243, 0.78);
+    --scrim-soft: rgba(233, 237, 243, 0.68);
+    --card: rgba(255, 255, 255, 0.96);
+    --card-strong: rgba(255, 255, 255, 0.99);
+    --card-solid: rgba(255, 255, 255, 0.98);
+    --shadow-key: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 2px 6px rgba(15, 23, 42, 0.10);
+    --shadow-card: 0 18px 44px rgba(15, 23, 42, 0.16);
+    --shadow-card-strong: 0 18px 44px rgba(15, 23, 42, 0.18);
+    --shadow-toast: 0 10px 26px rgba(15, 23, 42, 0.16);
+    --key-text-shadow: 0 1px 2px rgba(255, 255, 255, 0.65);
+    --hint-bg: rgba(255, 255, 255, 0.90);
+    --hint-text: rgba(22, 32, 46, 0.66);
+    --icon-idle: rgba(22, 32, 46, 0.55);
+    --icon-dim: rgba(22, 32, 46, 0.32);
+    --icon-hover: rgba(22, 32, 46, 0.72);
+    --brand-text: rgba(22, 32, 46, 0.62);
+    --brand-text-focus: rgba(22, 32, 46, 0.42);
+    --badge-bg: rgba(255, 255, 255, 0.90);
+    --dot-well: rgba(15, 23, 42, 0.16);
+    --dot-fill: rgba(15, 23, 42, 0.05);
+    --modebar-chip: rgba(15, 23, 42, 0.06);
+    --cancel-bg: rgba(255, 255, 255, 0.65);
+    --editbar-btn: rgba(255, 255, 255, 0.62);
+    --on-accent: #1b4a94;
+    --on-amber: #7a4a06;
+    --on-amber-soft: rgba(122, 74, 6, 0.78);
+    --on-amber-strong: #7a4a06;
+    --on-accent-soft: rgba(27, 74, 148, 0.78);
+    --chip-x: rgba(93, 107, 128, 0.85);
+    --sep-text: rgba(93, 107, 128, 0.70);
+    --placeholder: rgba(93, 107, 128, 0.75);
+    --danger-text: #a32222;
+    --spinner-track: rgba(15, 23, 42, 0.14);
+    --primary-a: #6ea4ff;
+    --primary-b: #2b6fe0;
+    --on-primary: #ffffff;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* Android Chrome fullscreen: the browser chrome slides away and the deck owns
+     the whole display. iOS Safari has no element fullscreen, so the button that
+     triggers this is hidden there (see fullscreenSupport()). */
+  html:fullscreen,
+  html:-webkit-full-screen {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+  }
+  html:fullscreen body,
+  html:-webkit-full-screen body {
+    position: static;
+  }
+  html:fullscreen .app,
+  html:-webkit-full-screen .app {
+    position: fixed;
+    inset: 0;
+    height: 100%;
+  }
+
+  body {
+    position: fixed;
+    inset: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  .app {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    background:
+      radial-gradient(120% 90% at 50% -10%, var(--app-glow), transparent 60%),
+      var(--bg);
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    position: relative;
+    flex: 0 0 auto;
+    height: var(--topbar-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 calc(var(--pad) + 4px);
+  }
+
+  .topbar-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    font-size: clamp(11px, 2.5vmin, 13.5px);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .dot {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .dot[data-state="connected"] { background: var(--green); box-shadow: 0 0 8px rgba(61, 220, 151, 0.7); }
+  .dot[data-state="connecting"],
+  .dot[data-state="reconnecting"] { background: var(--amber); box-shadow: 0 0 8px rgba(255, 180, 84, 0.6); animation: pulse 1s ease-in-out infinite; }
+  .dot[data-state="off"] { background: var(--red); box-shadow: 0 0 8px rgba(255, 107, 107, 0.55); }
+  .dot[data-state="disconnected"] { background: var(--muted); box-shadow: none; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  /* Current location (page name) shown between the status and the
+     disconnect button, so the phone always says where you are. */
+  .brand {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 44%;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: clamp(10.5px, 2.6vmin, 12.5px);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--brand-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+  .brand-mark { flex: 0 0 auto; opacity: 0.85; }
+  .brand-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pill {
+    flex: 0 0 auto;
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: clamp(11px, 2.4vmin, 13px);
+    font-weight: 600;
+    line-height: 1;
+    padding: 0.55em 0.95em;
+    border-radius: 999px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.15s ease, transform 0.08s ease, opacity 0.15s ease;
+  }
+  .pill:hover { background: var(--surface-hover); }
+  .pill:active { transform: scale(0.96); background: var(--surface-active); }
+  .pill:disabled { opacity: 0.4; cursor: default; }
+  .pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .pill.icon {
+    width: 2em;
+    height: 2em;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(13px, 2.9vmin, 15px);
+    line-height: 1;
+  }
+  .pill.icon[aria-pressed="true"] {
+    border-color: rgba(110, 168, 255, 0.5);
+    background: rgba(110, 168, 255, 0.16);
+    color: var(--on-accent);
+  }
+
+  /* ---------- Layout / edit controls (bottom dock) ---------- */
+  /* The dock is the last flex child, so it always hugs the bottom edge and the
+     deck above it keeps the remaining height. Everything is ordered from the
+     bottom up by importance: the edit bar (transient) sits on top, the page bar
+     next, and the always-visible toolbar directly above the safe area. */
+  .controls {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 5px calc(var(--pad) + 2px) 6px;
+    border-top: 1px solid var(--dock-top);
+    background: linear-gradient(180deg, var(--dock-a), var(--dock-b));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .ctl-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  /* The layout panel is a modal-ish sheet above the toolbar: it costs no space
+     until asked for, and pushing the deck up is exactly what a user expects
+     when changing rows/columns. */
+  .layout-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding-top: 4px;
+    animation: dock-slide 0.14s ease-out;
+  }
+  .layout-rows[hidden] { display: none; }
+  .controls.collapsed .layout-rows { display: none; }
+
+  @keyframes dock-slide {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* A thin separator keeps the page chips visually apart from the two mode
+     icons, so the bar reads as "pages | modes" instead of five equal buttons. */
+  .pagebar-divider {
+    flex: 0 0 auto;
+    width: 1px;
+    height: 18px;
+    margin: 0 1px;
+    background: var(--surface-hover);
+  }
+
+  /* Mode toggles are quieter than the page chips: no border until used, so the
+     eye rests on the keys and the current page instead of on chrome. */
+  .page-nav-btn.icon-only {
+    width: 30px;
+    height: 30px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--icon-idle);
+    font-size: 15px;
+  }
+  .page-nav-btn.icon-only:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+  .page-nav-btn.icon-only[aria-pressed="true"] {
+    border-color: rgba(110, 168, 255, 0.6);
+    background: rgba(110, 168, 255, 0.18);
+    color: var(--on-accent);
+  }
+  /* The vibration toggle mirrors the mode icons, but a muted deck must read as
+     muted at a glance, so its "off" state dims further than an unused button. */
+  #vibrateBtn[aria-pressed="false"] { color: var(--icon-dim); }
+  #vibrateBtn[aria-pressed="false"]:hover { color: var(--icon-hover); }
+  /* Edit mode recolours the whole dock so the mode is obvious at a glance. */
+  .controls.editing { border-top-color: rgba(255, 180, 84, 0.3); }
+  .controls.editing .page-nav-btn.icon-only[aria-pressed="true"] {
+    border-color: rgba(255, 180, 84, 0.7);
+    background: rgba(255, 180, 84, 0.2);
+    color: var(--on-amber);
+  }
+
+  /* ---------- Mode banner (edit / layout) ---------- */
+  /* A full-width strip right under the top bar. It answers three questions at
+     once: which mode am I in, what can I do next, and how do I get out. */
+  .modebar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 calc(var(--pad) * 0.6) 6px;
+    padding: 7px 8px 7px 11px;
+    border: 1px solid rgba(255, 180, 84, 0.34);
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(255, 180, 84, 0.16), rgba(255, 180, 84, 0.08));
+    color: var(--on-amber);
+    animation: dock-slide 0.14s ease-out;
+  }
+  .modebar.is-layout {
+    border-color: rgba(110, 168, 255, 0.34);
+    background: linear-gradient(180deg, rgba(110, 168, 255, 0.16), rgba(110, 168, 255, 0.08));
+    color: var(--on-accent);
+  }
+  .modebar-icon {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--modebar-chip);
+    font-size: 13px;
+  }
+  .modebar-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    line-height: 1.25;
+  }
+  .modebar-title {
+    font-size: clamp(11px, 2.8vmin, 13px);
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+  .modebar-sub {
+    font-size: clamp(10px, 2.5vmin, 11.5px);
+    font-weight: 600;
+    color: var(--on-amber-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .modebar.is-layout .modebar-sub { color: var(--on-accent-soft); }
+  .modebar-cancel {
+    flex: 0 0 auto;
+    appearance: none;
+    height: 32px;
+    padding: 0 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--edge-strong);
+    border-radius: 999px;
+    background: var(--cancel-bg);
+    color: inherit;
+    font: inherit;
+    font-size: clamp(11px, 2.7vmin, 12.5px);
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .modebar-cancel:active { transform: scale(0.96); }
+  .modebar-cancel:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- Focus mode ---------- */
+  /* Nothing but the deck: page bar, edit bar, banner and layout panel step
+     aside. The top bar keeps the status, the page name and the focus toggle. */
+  .app.focus .pagebar,
+  .app.focus .editbar,
+  .app.focus .modebar,
+  .app.focus .layout-rows { display: none !important; }
+  .app.focus .controls {
+    padding-top: 0;
+    padding-bottom: 2px;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-top-color: transparent;
+  }
+  .app.focus .topbar { height: calc(var(--topbar-h) * 0.82); }
+  /* 연결 끊기 is a two-step reachable through the focus toggle again, so the
+     focus bar keeps only what is needed to get back. */
+  .app.focus #disconnectBtn { display: none; }
+  .app.focus .brand { color: var(--brand-text-focus); }
+
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-soft);
+    overflow: hidden;
+  }
+
+  .ctl-label {
+    padding: 0 5px 0 9px;
+    font-size: clamp(10px, 2.6vmin, 12px);
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .step-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.12s ease, transform 0.07s ease, opacity 0.12s ease;
+  }
+  .step-btn:hover { background: var(--surface-hover); }
+  .step-btn:active { background: rgba(110, 168, 255, 0.24); transform: scale(0.94); }
+  .step-btn:disabled { opacity: 0.28; cursor: default; background: transparent; transform: none; }
+  .step-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .step-val {
+    min-width: 2.1ch;
+    padding: 0 2px;
+    text-align: center;
+    font-size: clamp(11px, 2.9vmin, 13px);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .stepper[data-kind="scale"] .step-val { min-width: 4.4ch; }
+
+  .ctl-btn {
+    appearance: none;
+    flex: 0 0 auto;
+    height: 32px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: clamp(11px, 2.8vmin, 12.5px);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.07s ease, opacity 0.12s ease;
+  }
+  .ctl-btn:hover { background: var(--surface-hover); }
+  .ctl-btn:active { transform: scale(0.96); }
+  .ctl-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+  .ctl-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ctl-btn[aria-pressed="true"] {
+    background: rgba(110, 168, 255, 0.24);
+    border-color: rgba(110, 168, 255, 0.78);
+    color: var(--on-accent);
+    box-shadow: 0 0 14px rgba(110, 168, 255, 0.22);
+  }
+
+  .ctl-spacer { flex: 1 1 auto; min-width: 0; }
+
+  /* ---------- Page bar ---------- */
+  .pagebar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 32px;
+  }
+  .page-nav-btn,
+  .page-add-btn {
+    appearance: none;
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.07s ease, opacity 0.12s ease;
+  }
+  .page-nav-btn:hover,
+  .page-add-btn:hover { background: var(--surface-hover); }
+  .page-nav-btn:active,
+  .page-add-btn:active { transform: scale(0.94); background: rgba(110, 168, 255, 0.22); }
+  .page-nav-btn:disabled,
+  .page-add-btn:disabled { opacity: 0.3; cursor: default; transform: none; }
+  .page-nav-btn:focus-visible,
+  .page-add-btn:focus-visible,
+  .page-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .page-list {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .page-list::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+  .page-chip {
+    appearance: none;
+    flex: 0 0 auto;
+    height: 30px;
+    max-width: 13rem;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-soft);
+    color: var(--muted);
+    font: inherit;
+    font-size: clamp(11px, 2.7vmin, 12.5px);
+    font-weight: 650;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.07s ease;
+  }
+  .page-chip-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .page-chip-x {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin-right: -4px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--chip-x);
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+  .page-chip-x:hover {
+    background: rgba(255, 96, 96, 0.22);
+    color: var(--danger-text);
+  }
+  .page-chip:disabled .page-chip-x { pointer-events: none; }
+  .page-chip:hover { background: var(--surface-hover); color: var(--text); }
+  .page-chip:active { transform: scale(0.96); }
+  .page-chip.active {
+    background: rgba(110, 168, 255, 0.22);
+    border-color: rgba(110, 168, 255, 0.72);
+    color: var(--on-accent);
+    box-shadow: 0 0 12px rgba(110, 168, 255, 0.18);
+  }
+  .page-chip.dragging { opacity: 0.35; transform: scale(0.94); }
+  .page-chip.drop-before { box-shadow: -3px 0 0 0 var(--accent); }
+  .page-chip.drop-after { box-shadow: 3px 0 0 0 var(--accent); }
+  .page-chip:disabled { opacity: 0.4; cursor: default; transform: none; }
+  .page-sep {
+    flex: 0 0 auto;
+    padding: 0 1px;
+    color: var(--sep-text);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .editbar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 8px;
+    border: 1px solid rgba(255, 180, 84, 0.32);
+    border-radius: 12px;
+    background: rgba(255, 180, 84, 0.085);
+    color: var(--on-amber);
+    animation: dock-slide 0.14s ease-out;
+  }
+  .editbar-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+  .editbar-count {
+    flex: 0 0 auto;
+    font-size: clamp(10.5px, 2.6vmin, 12px);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--on-amber-strong);
+    white-space: nowrap;
+  }
+  .editbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .editbar-actions::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .editbar .ctl-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border-color: rgba(255, 180, 84, 0.32);
+    background: var(--editbar-btn);
+    color: var(--on-amber);
+    font-size: clamp(10.5px, 2.6vmin, 12px);
+  }
+
+  /* ---------- Deck grid ---------- */
+  .deck {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    /* Minimal side padding: the dock already separates the controls, so the
+       keys can run almost edge to edge and look full. */
+    padding: 0 calc(var(--pad) * 0.6) calc(var(--pad) * 0.6);
+    overflow: auto;
+    overflow-x: auto;
+    overflow-y: auto;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+    touch-action: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .deck::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .deck.scrollable { touch-action: pan-x pan-y; }
+  .deck.scrollable .key { touch-action: pan-x pan-y; }
+
+  /* Swipe hint: shown once, at the bottom of the deck, never over a key. */
+  .swipe-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 1px solid var(--surface-hover);
+    border-radius: 999px;
+    background: var(--hint-bg);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: rgba(233, 237, 245, 0.68);
+    font-size: clamp(10px, 2.5vmin, 11.5px);
+    font-weight: 650;
+    white-space: nowrap;
+    pointer-events: none;
+    animation: dock-slide 0.18s ease-out;
+  }
+  .swipe-hint-arrow { font-size: 13px; opacity: 0.75; }
+  .app.focus .swipe-hint { display: none !important; }
+
+  .grid {
+    --cell: 1px;
+    --cell-h: var(--cell);
+    flex: 0 0 auto;
+    /* The grid always starts at the top-left of the deck. `margin: auto` used to
+       center it in the leftover space, which pushed the first key away from the
+       corner and drifted as the viewport changed. */
+    margin: 0;
+    display: grid;
+    gap: var(--gap, clamp(4px, 1.05vmin, 10px));
+    grid-auto-rows: var(--cell-h);
+    transition: filter 0.2s ease;
+  }
+
+  .key {
+    position: relative;
+    display: block;
+    width: var(--cell);
+    height: var(--cell-h, var(--cell));
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border-radius: var(--key-radius, clamp(8px, 2.2vmin, 16px));
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+    box-shadow: inset 0 1px 0 var(--surface-soft), 0 2px 6px rgba(0, 0, 0, 0.35);
+    transition: transform 0.07s ease, filter 0.07s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  }
+  .key:focus-visible {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(110, 168, 255, 0.55);
+  }
+  .key.pressed {
+    transform: scale(0.955);
+    filter: brightness(1.16) saturate(1.08);
+    border-color: rgba(110, 168, 255, 0.75);
+    box-shadow: 0 0 0 2px rgba(110, 168, 255, 0.55), 0 0 20px rgba(110, 168, 255, 0.32);
+  }
+
+  .key-bg, .key-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+  .key-bg {
+    object-fit: cover;
+    transform: scale(1.22);
+    filter: blur(14px) saturate(1.25) brightness(0.66);
+  }
+  .key-img {
+    z-index: 1;
+    object-fit: contain;
+  }
+
+  .key-title {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8% 6%;
+    text-align: center;
+    font-weight: 650;
+    font-size: var(--key-font, clamp(11px, 4.1vmin, 24px));
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+    overflow: hidden;
+    pointer-events: none;
+    text-shadow: var(--key-text-shadow);
+  }
+  .key.has-image .key-title { display: none; }
+
+  .key-custom {
+    position: absolute;
+    z-index: 2;
+    display: none;
+    pointer-events: none;
+    text-align: center;
+    font-weight: 650;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+  }
+  .key.has-custom .key-custom { display: flex; }
+  .key.has-custom .key-title { display: none; }
+  .key.has-custom:not(.has-image) .key-custom {
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 8% 6%;
+    font-size: var(--key-font, clamp(11px, 4.1vmin, 24px));
+    color: var(--text);
+    overflow: hidden;
+    text-shadow: var(--key-text-shadow);
+  }
+  .key.has-custom.has-image .key-custom {
+    left: 5%;
+    right: 5%;
+    bottom: 5%;
+    align-items: center;
+    justify-content: center;
+    padding: 0.28em 0.45em;
+    border-radius: 0.55em;
+    border: 1px solid var(--edge-strong);
+    background: rgba(6, 8, 12, 0.76);
+    color: #fff;
+    font-size: calc(var(--key-font, 14px) * 0.64);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: var(--key-text-shadow);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+
+  /* Empty key: a faint dotted well instead of a lone dot, so an unassigned key
+     reads as "slot to fill" rather than "something is broken". */
+  .key-dot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 0;
+    width: 46%;
+    height: 46%;
+    border-radius: calc(var(--key-radius, 12px) * 0.7);
+    border: 1.5px dashed var(--dot-well);
+    background: radial-gradient(60% 60% at 50% 45%, var(--dot-fill), transparent 70%);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    transition: opacity 0.15s ease, border-color 0.15s ease;
+  }
+  .key:active .key-dot { border-color: rgba(110, 168, 255, 0.45); }
+  .key.has-image .key-dot,
+  .key.has-title .key-dot,
+  .key.has-custom .key-dot { opacity: 0; }
+
+  .key-badge {
+    position: absolute;
+    z-index: 4;
+    left: 5%;
+    top: 5%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.55em;
+    height: 1.55em;
+    padding: 0 0.35em;
+    border-radius: 999px;
+    border: 1px solid var(--edge-strong);
+    background: var(--badge-bg);
+    color: var(--on-amber);
+    font-size: max(9px, calc(var(--key-font, 14px) * 0.62));
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .grid.editing .key-badge { display: inline-flex; }
+  .grid.editing .key { border-style: dashed; border-color: var(--edge-strong); }
+  .grid.editing .key.selected {
+    border-style: solid;
+    border-color: var(--amber);
+    box-shadow: 0 0 0 2px rgba(255, 180, 84, 0.55), 0 0 22px rgba(255, 180, 84, 0.35);
+    z-index: 2;
+  }
+
+  /* ---------- Overlay ---------- */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    background: var(--scrim);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    animation: fade-in 0.18s ease;
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .overlay-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    max-width: 20rem;
+    padding: 22px 24px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+    text-align: center;
+  }
+
+  .spinner {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2.5px solid var(--surface-active);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .overlay-title {
+    font-size: clamp(15px, 3.6vmin, 18px);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .overlay-sub {
+    font-size: clamp(12px, 2.8vmin, 13.5px);
+    line-height: 1.5;
+    color: var(--muted);
+    word-break: keep-all;
+  }
+
+  .overlay-btn {
+    appearance: none;
+    margin-top: 6px;
+    border: 0;
+    border-radius: 999px;
+    padding: 0.72em 1.5em;
+    font: inherit;
+    font-size: clamp(13px, 3vmin, 14.5px);
+    font-weight: 700;
+    color: var(--on-primary);
+    background: linear-gradient(180deg, var(--primary-a), var(--primary-b));
+    box-shadow: 0 6px 18px rgba(91, 151, 245, 0.35);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.08s ease, filter 0.12s ease;
+  }
+  .overlay-btn:hover { filter: brightness(1.06); }
+  .overlay-btn:active { transform: scale(0.96); }
+  .overlay-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  /* ---------- Label modal ---------- */
+  .modal {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: var(--scrim);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .modal-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(100%, 22rem);
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card-strong);
+    box-shadow: var(--shadow-card-strong);
+  }
+  .modal-title {
+    font-size: clamp(14px, 3.4vmin, 17px);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .modal-sub {
+    font-size: clamp(11px, 2.7vmin, 12.5px);
+    line-height: 1.45;
+    color: var(--muted);
+    word-break: keep-all;
+  }
+  .modal-input {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+    touch-action: manipulation;
+  }
+  .modal-input::placeholder { color: var(--placeholder); }
+  .modal-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(110, 168, 255, 0.3); }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .modal-btn {
+    appearance: none;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: clamp(12px, 3vmin, 13.5px);
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.12s ease, transform 0.07s ease, filter 0.12s ease;
+  }
+  .modal-btn:hover { background: var(--surface-hover); }
+  .modal-btn:active { transform: scale(0.96); }
+  .modal-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .modal-btn.primary {
+    border-color: transparent;
+    background: linear-gradient(180deg, var(--primary-a), var(--primary-b));
+    color: var(--on-primary);
+  }
+  .modal-btn.primary:hover { filter: brightness(1.06); }
+
+  /* ---------- Bottom sheet (page actions) ---------- */
+  .sheet {
+    position: absolute;
+    inset: 0;
+    z-index: 32;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--scrim-soft);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    animation: fade-in 0.14s ease;
+  }
+  .sheet-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(100%, 24rem);
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card-strong);
+    box-shadow: var(--shadow-card-strong);
+    animation: sheet-in 0.16s ease;
+  }
+  @keyframes sheet-in {
+    from { transform: translateY(12px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .sheet-title {
+    padding: 2px 4px 4px;
+    font-size: clamp(12.5px, 3vmin, 14px);
+    font-weight: 700;
+    color: var(--muted);
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sheet-actions { display: flex; flex-direction: column; gap: 6px; }
+  .sheet-btn {
+    appearance: none;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: clamp(13px, 3.2vmin, 14.5px);
+    font-weight: 650;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.12s ease, transform 0.07s ease, opacity 0.12s ease;
+  }
+  .sheet-btn:hover { background: var(--surface-hover); }
+  .sheet-btn:active { transform: scale(0.985); }
+  .sheet-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+  .sheet-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .sheet-btn .sheet-mark { color: var(--muted); font-size: 12px; font-weight: 700; }
+  .sheet-btn.danger { color: var(--danger-text); border-color: rgba(255, 107, 107, 0.34); background: rgba(255, 107, 107, 0.12); }
+  .sheet-btn.danger:hover { background: rgba(255, 107, 107, 0.2); }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: absolute;
+    left: 50%;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    max-width: calc(100% - 32px);
+    padding: 9px 14px;
+    border: 1px solid var(--surface-active);
+    border-radius: 999px;
+    background: var(--card-solid);
+    color: var(--text);
+    font-size: clamp(11px, 2.8vmin, 12.5px);
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    word-break: keep-all;
+    box-shadow: var(--shadow-toast);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 6px);
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dot, .spinner, .overlay { animation: none; }
+    .key, .pill, .overlay-btn, .step-btn, .ctl-btn, .modal-btn, .toast { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="status" role="status" aria-live="polite">
+      <span class="dot" id="statusDot" data-state="connecting"></span>
+      <span id="statusText">연결 중…</span>
+    </div>
+    <div class="brand" id="locLabel" aria-hidden="true">
+      <span class="brand-mark" id="locMark">▦</span>
+      <span class="brand-label" id="locName">페이지 1</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="pill icon" id="focusBtn" type="button" aria-pressed="false" aria-label="집중 모드 켜기" title="집중 모드">⛶</button>
+      <button class="pill" id="disconnectBtn" type="button" aria-haspopup="dialog">종료</button>
+    </div>
+  </header>
+
+  <!-- Says which mode is on, what the next step is, and offers a way out. -->
+  <div class="modebar" id="modeBar" role="status" aria-live="polite" hidden>
+    <span class="modebar-icon" id="modeIcon" aria-hidden="true">✎</span>
+    <span class="modebar-text">
+      <span class="modebar-title" id="modeTitle">편집 모드</span>
+      <span class="modebar-sub" id="modeSub">키를 눌러 선택하세요</span>
+    </span>
+    <button class="modebar-cancel" id="modeCancelBtn" type="button">✕ 취소</button>
+  </div>
+
+  <main class="deck" id="deck">
+    <div class="grid" id="grid" aria-label="WebDeck 키패드"></div>
+    <div class="swipe-hint" id="swipeHint" aria-hidden="true" hidden>
+      <span class="swipe-hint-arrow">‹</span>
+      <span class="swipe-hint-text">좌우로 밀어 페이지 이동</span>
+      <span class="swipe-hint-arrow">›</span>
+    </div>
+  </main>
+
+  <!-- Bottom dock: every control sits inside thumb reach; the top bar only
+       shows connection state. -->
+  <section class="controls dock" id="dock" aria-label="덱 설정과 편집">
+    <div class="editbar" id="editBar" hidden>
+      <div class="editbar-head">
+        <span class="editbar-count" id="editCount">0개 선택</span>
+      </div>
+      <div class="editbar-actions">
+        <button class="ctl-btn" id="editRenameBtn" type="button" hidden>이름</button>
+        <button class="ctl-btn" id="editSwapBtn" type="button" hidden>위치 바꾸기</button>
+        <button class="ctl-btn" id="editAllBtn" type="button">전체 선택</button>
+        <button class="ctl-btn" id="editDeselectBtn" type="button" hidden>선택 해제</button>
+        <button class="ctl-btn" id="pageRenameBtn" type="button" hidden>페이지 이름</button>
+        <button class="ctl-btn" id="pageDeleteBtn" type="button" hidden>페이지 삭제</button>
+      </div>
+    </div>
+    <nav class="pagebar" id="pageBar" aria-label="페이지">
+      <div class="page-list" id="pageList" aria-label="페이지 목록"></div>
+      <span class="pagebar-divider" aria-hidden="true"></span>
+      <button class="page-nav-btn icon-only" id="editBtn" type="button" aria-pressed="false" aria-label="키 편집 모드" title="편집">
+        <span aria-hidden="true">✎</span>
+      </button>
+      <button class="page-nav-btn icon-only" id="layoutBtn" type="button" aria-pressed="false" aria-label="레이아웃 설정" title="배치" aria-controls="layoutPanel">
+        <span aria-hidden="true">▦</span>
+      </button>
+      <button class="page-nav-btn icon-only" id="vibrateBtn" type="button" aria-pressed="true" aria-label="진동 켜짐" title="진동 켜짐">
+        <span aria-hidden="true">📳</span>
+      </button>
+      <button class="page-nav-btn icon-only" id="themeBtn" type="button" aria-label="밝은 테마로 바꾸기" title="테마 바꾸기">
+        <span aria-hidden="true" id="themeBtnIcon">☀</span>
+      </button>
+      <button class="page-nav-btn icon-only" id="fullscreenBtn" type="button" aria-pressed="false" aria-label="전체 화면" title="전체 화면" hidden>
+        <span aria-hidden="true" id="fullscreenIcon">⛶</span>
+      </button>
+      <button class="page-add-btn" id="pageAddBtn" type="button" aria-label="페이지 추가" title="페이지 추가">＋</button>
+    </nav>
+    <div class="layout-rows" id="layoutPanel" hidden>
+      <div class="ctl-row">
+        <div class="stepper" data-kind="rows" role="group" aria-label="행 개수">
+          <span class="ctl-label">행</span>
+          <button class="step-btn" id="rowsMinusBtn" type="button" aria-label="행 줄이기 (키 줄이기)">−</button>
+          <span class="step-val" id="rowsVal">3</span>
+          <button class="step-btn" id="rowsPlusBtn" type="button" aria-label="행 늘리기 (키 늘리기)">+</button>
+        </div>
+        <div class="stepper" data-kind="cols" role="group" aria-label="열 개수">
+          <span class="ctl-label">열</span>
+          <button class="step-btn" id="colsMinusBtn" type="button" aria-label="열 줄이기 (키 줄이기)">−</button>
+          <span class="step-val" id="colsVal">5</span>
+          <button class="step-btn" id="colsPlusBtn" type="button" aria-label="열 늘리기 (키 늘리기)">+</button>
+        </div>
+      </div>
+      <div class="ctl-row">
+        <div class="stepper" data-kind="scale" role="group" aria-label="키 크기">
+          <span class="ctl-label">크기</span>
+          <button class="step-btn" id="sizeMinusBtn" type="button" aria-label="키 크기 줄이기">−</button>
+          <span class="step-val" id="sizeVal">100%</span>
+          <button class="step-btn" id="sizePlusBtn" type="button" aria-label="키 크기 늘리기">+</button>
+        </div>
+        <span class="ctl-spacer"></span>
+        <button class="ctl-btn" id="resetBtn" type="button" aria-label="처음 상태로 초기화">초기화</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="overlay-card" role="alertdialog" aria-live="assertive" aria-labelledby="overlayTitle" aria-describedby="overlaySub">
+      <div class="spinner" id="overlaySpin" aria-hidden="true"></div>
+      <div class="overlay-title" id="overlayTitle"></div>
+      <div class="overlay-sub" id="overlaySub"></div>
+      <button class="overlay-btn" id="overlayBtn" type="button" hidden>다시 연결</button>
+    </div>
+  </div>
+
+  <div class="modal" id="labelModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="labelTitle" aria-describedby="labelSub">
+      <div class="modal-title" id="labelTitle">키 이름 바꾸기</div>
+      <div class="modal-sub" id="labelSub">이 키에만 표시되는 이름입니다. 비워 두고 저장하면 원래 이미지/이름으로 돌아갑니다.</div>
+      <input class="modal-input" id="labelInput" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="예: 마이크 음소거">
+      <div class="modal-actions">
+        <button class="modal-btn" id="labelCancelBtn" type="button">취소</button>
+        <button class="modal-btn primary" id="labelSaveBtn" type="button">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="actionSheet" hidden>
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="actionSheetTitle">
+      <div class="sheet-title" id="actionSheetTitle"></div>
+      <div class="sheet-actions" id="actionSheetActions"></div>
+      <button class="sheet-btn" id="actionSheetCancel" type="button">취소</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</div>
+
+<noscript>
+  <div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#07080b;color:#e9edf5;font-family:sans-serif;">
+    이 페이지를 사용하려면 JavaScript가 필요합니다.
+  </div>
+</noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  var DEFAULT_LIMITS = {
+    minRows: 1,
+    maxRows: 8,
+    minColumns: 1,
+    maxColumns: 8,
+    minScale: 50,
+    maxScale: 200,
+    scaleStep: 10,
+    labelMaxLength: 24,
+    nameMaxLength: 24
+  };
+  var limits = copyLimits(DEFAULT_LIMITS);
+
+  var rows = 3;
+  var columns = 5;
+  var keyScale = 100;
+  var order = identityOrder(rows * columns); // cell -> device position
+  var labels = new Array(rows * columns).fill(null); // device position -> custom label
+  var slots = new Array(rows * columns).fill(null); // device position -> slot object
+  var posToCell = identityOrder(rows * columns); // device position -> cell
+  var keys = []; // cell -> key object
+
+  // Shared deck pages (from the server) and the active page.
+  var pages = []; // [{ id, name }]
+  var activePageId = null;
+  var activeDeviceId = null;
+
+  var editMode = false;
+  // Multi-selection: tapping keys in edit mode builds a list so several keys can
+  // be moved as one block. Single-target actions use the last tapped cell (see
+  // primaryCell()).
+  var selectedCells = [];
+  var modalMode = 'label'; // 'label' | 'renamePage'
+  var modalCell = null;
+  var modalPos = null;
+  var modalPageId = null;
+
+  var gridEl = document.getElementById('grid');
+  var deckEl = document.getElementById('deck');
+  var statusDot = document.getElementById('statusDot');
+  var statusText = document.getElementById('statusText');
+  var disconnectBtn = document.getElementById('disconnectBtn');
+  var overlay = document.getElementById('overlay');
+  var overlaySpin = document.getElementById('overlaySpin');
+  var overlayTitle = document.getElementById('overlayTitle');
+  var overlaySub = document.getElementById('overlaySub');
+  var overlayBtn = document.getElementById('overlayBtn');
+
+  var rowsVal = document.getElementById('rowsVal');
+  var colsVal = document.getElementById('colsVal');
+  var sizeVal = document.getElementById('sizeVal');
+
+  var rowsMinusBtn = document.getElementById('rowsMinusBtn');
+  var rowsPlusBtn = document.getElementById('rowsPlusBtn');
+  var colsMinusBtn = document.getElementById('colsMinusBtn');
+  var colsPlusBtn = document.getElementById('colsPlusBtn');
+  var sizeMinusBtn = document.getElementById('sizeMinusBtn');
+  var sizePlusBtn = document.getElementById('sizePlusBtn');
+  var editBtn = document.getElementById('editBtn');
+  var resetBtn = document.getElementById('resetBtn');
+  var editBar = document.getElementById('editBar');
+  var modeBar = document.getElementById('modeBar');
+  var modeIcon = document.getElementById('modeIcon');
+  var modeTitle = document.getElementById('modeTitle');
+  var modeSub = document.getElementById('modeSub');
+  var modeCancelBtn = document.getElementById('modeCancelBtn');
+  var editRenameBtn = document.getElementById('editRenameBtn');
+  var editDeselectBtn = document.getElementById('editDeselectBtn');
+  var editAllBtn = document.getElementById('editAllBtn');
+  var editSwapBtn = document.getElementById('editSwapBtn');
+  var editCountEl = document.getElementById('editCount');
+  var pageRenameBtn = document.getElementById('pageRenameBtn');
+  var pageDeleteBtn = document.getElementById('pageDeleteBtn');
+
+  var layoutBtn = document.getElementById('layoutBtn');
+  var layoutPanel = document.getElementById('layoutPanel');
+  var vibrateBtn = document.getElementById('vibrateBtn');
+  var themeBtn = document.getElementById('themeBtn');
+  var themeBtnIcon = document.getElementById('themeBtnIcon');
+  var fullscreenBtn = document.getElementById('fullscreenBtn');
+  var fullscreenIcon = document.getElementById('fullscreenIcon');
+
+  var locLabelEl = document.getElementById('locLabel');
+  var locMarkEl = document.getElementById('locMark');
+  var locNameEl = document.getElementById('locName');
+
+  var pageBar = document.getElementById('pageBar');
+
+  var pageAddBtn = document.getElementById('pageAddBtn');
+  var pageListEl = document.getElementById('pageList');
+
+  var labelModal = document.getElementById('labelModal');
+  var labelTitleEl = document.getElementById('labelTitle');
+  var labelSubEl = document.getElementById('labelSub');
+  var labelInput = document.getElementById('labelInput');
+  var labelCancelBtn = document.getElementById('labelCancelBtn');
+  var labelSaveBtn = document.getElementById('labelSaveBtn');
+  var toastEl = document.getElementById('toast');
+  var controlsEl = document.querySelector('.controls');
+  var appEl = document.querySelector('.app');
+  var focusBtn = document.getElementById('focusBtn');
+  var swipeHintEl = document.getElementById('swipeHint');
+  var actionSheet = document.getElementById('actionSheet');
+  var actionSheetTitle = document.getElementById('actionSheetTitle');
+  var actionSheetActions = document.getElementById('actionSheetActions');
+  var actionSheetCancel = document.getElementById('actionSheetCancel');
+
+  function copyLimits(src) {
+    return {
+      minRows: src.minRows,
+      maxRows: src.maxRows,
+      minColumns: src.minColumns,
+      maxColumns: src.maxColumns,
+      minScale: src.minScale,
+      maxScale: src.maxScale,
+      scaleStep: src.scaleStep,
+      labelMaxLength: src.labelMaxLength,
+      nameMaxLength: src.nameMaxLength
+    };
+  }
+
+  function identityOrder(n) {
+    var out = [];
+    for (var i = 0; i < n; i++) out.push(i);
+    return out;
+  }
+
+  function clampInt(value, min, max, fallback) {
+    var n = Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, Math.round(n)));
+  }
+
+  function isValidOrder(list, n) {
+    if (!Array.isArray(list) || list.length !== n) return false;
+    var seen = {};
+    for (var i = 0; i < n; i++) {
+      var v = list[i];
+      if (!Number.isInteger(v) || v < 0 || v >= n || seen[v]) return false;
+      seen[v] = true;
+    }
+    return true;
+  }
+
+  function normalizeOrder(raw, n) {
+    if (isValidOrder(raw, n)) return raw.slice();
+    if (isValidOrder(order, n)) return order.slice();
+    return identityOrder(n);
+  }
+
+  function normalizeLabel(value) {
+    if (typeof value !== 'string') return null;
+    var collapsed = value.replace(/\s+/g, ' ').trim();
+    if (!collapsed) return null;
+    var chars = Array.from(collapsed);
+    var max = limits.labelMaxLength;
+    return chars.length > max ? chars.slice(0, max).join('') : collapsed;
+  }
+
+  function normalizeLabels(raw, n) {
+    var out = new Array(n);
+    for (var i = 0; i < n; i++) {
+      var value = Array.isArray(raw) ? raw[i] : labels[i];
+      out[i] = normalizeLabel(value);
+    }
+    return out;
+  }
+
+  // -------------------------------------------------------------------------
+  // Pages (shared via the server)
+  // -------------------------------------------------------------------------
+  function findPageById(id) {
+    if (typeof id !== 'string') return null;
+    for (var i = 0; i < pages.length; i++) {
+      if (pages[i].id === id) return pages[i];
+    }
+    return null;
+  }
+
+  function normalizePageSummaries(raw) {
+    var out = [];
+    if (!Array.isArray(raw)) return out;
+    var seen = {};
+    for (var i = 0; i < raw.length; i++) {
+      var p = raw[i];
+      if (!p || typeof p !== 'object') continue;
+      if (typeof p.id !== 'string' || !p.id) continue;
+      if (seen[p.id]) continue;
+      seen[p.id] = true;
+      out.push({
+        id: p.id,
+        name: typeof p.name === 'string' && p.name ? p.name : '페이지'
+      });
+    }
+    return out;
+  }
+
+  function getActivePage() {
+    return findPageById(activePageId);
+  }
+
+  function getRootPages() {
+    return pages.slice();
+  }
+
+  /** Applies shared page metadata from a state/layout message. Returns true when the active location changed. */
+  function applyPageMeta(msg) {
+    if (Array.isArray(msg.pages)) pages = normalizePageSummaries(msg.pages);
+    var changed = false;
+    if (typeof msg.activePageId === 'string' && msg.activePageId !== activePageId) {
+      activePageId = msg.activePageId;
+      changed = true;
+    }
+    if (typeof msg.device === 'string' && msg.device !== activeDeviceId) {
+      activeDeviceId = msg.device;
+      changed = true;
+    }
+    return changed;
+  }
+
+  function requestSwitchPage(pageId) {
+    if (!pageId || pageId === activePageId) return;
+    if (!findPageById(pageId)) return;
+    wakeWanted = true;
+    requestWakeLock();
+    if (!safeSend({ type: 'switchPage', pageId: pageId })) {
+      showToast('연결되어 있지 않아 이동할 수 없습니다.');
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Toast
+  // -------------------------------------------------------------------------
+  var toastTimer = 0;
+  var toastHideTimer = 0;
+
+  function showToast(text, ms) {
+    if (!toastEl) return;
+    toastEl.textContent = text;
+    toastEl.hidden = false;
+    void toastEl.offsetWidth;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    if (toastHideTimer) { clearTimeout(toastHideTimer); toastHideTimer = 0; }
+    toastTimer = setTimeout(function () {
+      toastTimer = 0;
+      toastEl.classList.remove('show');
+      toastHideTimer = setTimeout(function () {
+        toastHideTimer = 0;
+        if (!toastTimer) toastEl.hidden = true;
+      }, 180);
+    }, ms || 1700);
+  }
+
+  // -------------------------------------------------------------------------
+  // Layout panel (rows / columns / size): opened from the bottom dock instead of
+  // occupying the screen permanently. Closed by default so the keys stay big.
+  // -------------------------------------------------------------------------
+  var LAYOUT_PANEL_KEY = 'webdeck.layoutPanelOpen';
+  var layoutPanelOpen = false;
+
+  function setLayoutPanelOpen(next, persist) {
+    layoutPanelOpen = !!next;
+    if (layoutPanel) layoutPanel.hidden = !layoutPanelOpen;
+    if (layoutBtn) {
+      layoutBtn.setAttribute('aria-pressed', layoutPanelOpen ? 'true' : 'false');
+      layoutBtn.title = layoutPanelOpen ? '배치 설정 닫기' : '배치 설정 열기';
+    }
+    if (persist !== false) {
+      try { window.localStorage.setItem(LAYOUT_PANEL_KEY, layoutPanelOpen ? '1' : '0'); } catch (err) { /* ignore */ }
+    }
+    renderModeBar();
+    scheduleLayoutGrid();
+  }
+
+  function loadLayoutPanelOpen() {
+    var saved = null;
+    try { saved = window.localStorage.getItem(LAYOUT_PANEL_KEY); } catch (err) { /* ignore */ }
+    setLayoutPanelOpen(saved === '1', false);
+  }
+
+  // -------------------------------------------------------------------------
+  // Focus mode: hide the chrome and leave only the keys. Switched from the ⛶
+  // button in the top bar, so the control never floats over the keys.
+  // -------------------------------------------------------------------------
+  var FOCUS_KEY = 'webdeck.focusMode';
+  var focusMode = false;
+
+  function setFocusMode(next, persist) {
+    focusMode = !!next;
+    if (focusMode && layoutPanelOpen) setLayoutPanelOpen(false, false);
+    if (appEl) appEl.classList.toggle('focus', focusMode);
+    if (focusBtn) {
+      focusBtn.setAttribute('aria-pressed', focusMode ? 'true' : 'false');
+      focusBtn.title = focusMode ? '일반 보기로 돌아가기' : '집중 모드 (키만 보기)';
+      focusBtn.setAttribute('aria-label', focusMode ? '일반 보기로 돌아가기' : '집중 모드 켜기');
+    }
+    if (persist !== false) {
+      try { window.localStorage.setItem(FOCUS_KEY, focusMode ? '1' : '0'); } catch (err) { /* ignore */ }
+    }
+    scheduleLayoutGrid();
+    // The deck just changed size; re-fit after the browser has reflowed.
+    setTimeout(function () { layoutGrid(); }, 0);
+  }
+
+  function toggleFocusMode() {
+    // Focus hides the dock, which is where the edit bar lives: one tap leaves
+    // editing and collapses to the keys, not two taps in a row.
+    if (editMode) setEditMode(false);
+    setFocusMode(!focusMode);
+    if (focusMode) showToast('집중 모드 — 위 ⛶를 누르면 조작 줄이 돌아옵니다.');
+  }
+
+  function loadFocusMode() {
+    var saved = null;
+    try { saved = window.localStorage.getItem(FOCUS_KEY); } catch (err) { /* ignore */ }
+    setFocusMode(saved === '1', false);
+  }
+
+  // -------------------------------------------------------------------------
+  // Haptics: one switch in the dock, remembered per device. Only a key press
+  // buzzes (a plain button tap); page swipes, long presses and menu taps stay
+  // silent. The Web Vibration API has no amplitude control, so strength comes
+  // from duration: 35ms lets the motor spin up for a clearly stronger buzz
+  // while still finishing before the press feels delayed.
+  // -------------------------------------------------------------------------
+  var HAPTIC_KEY = 'webdeck.hapticsOff';
+  var HAPTIC_KEYPRESS_MS = 35;
+  var hapticsOff = false;
+
+  function haptic(ms) {
+    if (hapticsOff) return;
+    if (typeof navigator.vibrate !== 'function') return;
+    try { navigator.vibrate(ms); } catch (err) { /* ignore */ }
+  }
+
+  function renderVibrateBtn() {
+    if (!vibrateBtn) return;
+    var label = hapticsOff ? '진동 꺼짐' : '진동 켜짐';
+    vibrateBtn.setAttribute('aria-pressed', hapticsOff ? 'false' : 'true');
+    vibrateBtn.setAttribute('aria-label', label);
+    vibrateBtn.title = label;
+  }
+
+  function setHapticsEnabled(enabled, persist) {
+    hapticsOff = !enabled;
+    if (persist !== false) {
+      try { window.localStorage.setItem(HAPTIC_KEY, hapticsOff ? '1' : '0'); } catch (err) { /* ignore */ }
+    }
+    renderVibrateBtn();
+  }
+
+  function loadHaptics() {
+    var saved = null;
+    try { saved = window.localStorage.getItem(HAPTIC_KEY); } catch (err) { /* ignore */ }
+    // An unreadable or absent value means "vibrate", the behaviour before this
+    // switch existed, so an upgrade never silently silences a deck.
+    setHapticsEnabled(saved !== '1', false);
+  }
+
+  // -------------------------------------------------------------------------
+  // Theme: dark <-> light, two steps only. The head script already painted the
+  // right palette (saved choice, or the OS preference on the very first run), so
+  // everything here only has to flip it and keep the button honest.
+  // -------------------------------------------------------------------------
+  var THEME_KEY = 'webdeck.theme';
+
+  function currentTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  }
+
+  function renderThemeBtn(theme) {
+    if (!themeBtn) return;
+    var nextName = theme === 'light' ? '어두운' : '밝은';
+    var label = nextName + ' 테마로 바꾸기';
+    themeBtn.setAttribute('aria-label', label);
+    themeBtn.title = label;
+    if (themeBtnIcon) themeBtnIcon.textContent = theme === 'light' ? '🌙' : '☀';
+  }
+
+  function applyTheme(theme, persist) {
+    var next = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    // The status bar and form controls follow these two, not the CSS variables.
+    var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+    if (schemeMeta) schemeMeta.setAttribute('content', next);
+    var colorMeta = document.querySelector('meta[name="theme-color"]');
+    if (colorMeta) colorMeta.setAttribute('content', next === 'light' ? '#eef1f6' : '#07080b');
+    if (persist !== false) {
+      try { window.localStorage.setItem(THEME_KEY, next); } catch (err) { /* ignore */ }
+    }
+    renderThemeBtn(next);
+  }
+
+  function toggleTheme() {
+    applyTheme(currentTheme() === 'light' ? 'dark' : 'light');
+  }
+
+  function loadTheme() {
+    renderThemeBtn(currentTheme());
+  }
+
+  // -------------------------------------------------------------------------
+  // Fullscreen: Android Chrome (and desktop) let a page take the whole screen
+  // after a tap, which hides the address bar and makes the deck feel native.
+  // iPhone Safari has no element fullscreen — the button is simply not shown
+  // there; "홈 화면에 추가" is the equivalent on iOS.
+  // -------------------------------------------------------------------------
+  function fullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  function fullscreenSupported() {
+    var el = document.documentElement;
+    return !!(document.fullscreenEnabled !== false && (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+
+  function renderFullscreenBtn() {
+    if (!fullscreenBtn) return;
+    var supported = fullscreenSupported();
+    fullscreenBtn.hidden = !supported;
+    if (!supported) return;
+    var on = !!fullscreenElement();
+    var label = on ? '전체 화면 끄기' : '전체 화면';
+    fullscreenBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    fullscreenBtn.setAttribute('aria-label', label);
+    fullscreenBtn.title = label;
+    if (fullscreenIcon) fullscreenIcon.textContent = on ? '⤢' : '⛶';
+  }
+
+  function toggleFullscreen() {
+    var el = document.documentElement;
+    try {
+      if (fullscreenElement()) {
+        var exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) {
+          var p1 = exit.call(document);
+          if (p1 && p1.catch) p1.catch(function () { /* ignore */ });
+        }
+      } else {
+        var req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (!req) return;
+        var p2 = req.call(el);
+        if (p2 && p2.catch) p2.catch(function () {
+          showToast('전체 화면을 켤 수 없습니다.');
+        });
+      }
+    } catch (err) {
+      showToast('전체 화면을 켤 수 없습니다.');
+    }
+  }
+
+  function loadFullscreen() {
+    renderFullscreenBtn();
+    var handler = function () {
+      renderFullscreenBtn();
+      // The viewport changes size when the browser chrome goes away; relayout the
+      // keys with the new space instead of waiting for a rotation.
+      scheduleLayoutGrid();
+    };
+    document.addEventListener('fullscreenchange', handler);
+    document.addEventListener('webkitfullscreenchange', handler);
+  }
+
+  // -------------------------------------------------------------------------
+  // Mode banner: a single place that names the current mode, explains the next
+  // step in plain words, and always offers a 취소 button.
+  // -------------------------------------------------------------------------
+  function renderModeBar() {
+    if (!modeBar) return;
+    var active = editMode || layoutPanelOpen;
+    modeBar.hidden = !active;
+    // Focus mode hides the banner; editing always wins over focus.
+    if (focusMode && !editMode) modeBar.hidden = true;
+    if (!active) return;
+    modeBar.classList.toggle('is-layout', !editMode && layoutPanelOpen);
+    if (editMode) {
+      if (modeIcon) modeIcon.textContent = '✎';
+      if (modeTitle) modeTitle.textContent = '편집 모드';
+      var n = selectedCells.length;
+      if (modeSub) {
+        modeSub.textContent = n
+          ? n + '개 선택됨 · 아래 버튼으로 이름·위치 변경'
+          : '키를 눌러 선택하세요 (여러 개 선택 가능)';
+      }
+      if (modeCancelBtn) modeCancelBtn.textContent = '✕ 편집 끝내기';
+    } else {
+      if (modeIcon) modeIcon.textContent = '▦';
+      if (modeTitle) modeTitle.textContent = '배치 설정';
+      if (modeSub) {
+        modeSub.textContent = columns + '×' + rows + ' · ' + keyScale + '% · 행·열·크기를 조절하세요';
+      }
+      if (modeCancelBtn) modeCancelBtn.textContent = '✕ 닫기';
+    }
+    scheduleLayoutGrid();
+  }
+
+  // -------------------------------------------------------------------------
+  // Action sheet (long-press menu for pages / keys)
+  // -------------------------------------------------------------------------
+  var sheetOpen = false;
+
+  function closeActionSheet() {
+    if (!actionSheet || actionSheet.hidden) return;
+    actionSheet.hidden = true;
+    sheetOpen = false;
+    actionSheetActions.textContent = '';
+  }
+
+  function openActionSheet(title, actions) {
+    if (!actionSheet || !actions || !actions.length) return;
+    // A long press must not leave a half-finished drag behind: the pointer that
+    // opened the sheet will be released over the sheet, not over the chip.
+    chipDrag = null;
+    clearDropMarks();
+    actionSheetTitle.textContent = title;
+    actionSheetActions.textContent = '';
+    for (var i = 0; i < actions.length; i++) {
+      (function (action) {
+        if (action.hidden) return;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sheet-btn' + (action.danger ? ' danger' : '');
+        btn.disabled = !!action.disabled;
+        var label = document.createElement('span');
+        label.textContent = action.label;
+        btn.appendChild(label);
+        if (action.mark) {
+          var mark = document.createElement('span');
+          mark.className = 'sheet-mark';
+          mark.textContent = action.mark;
+          btn.appendChild(mark);
+        }
+        btn.addEventListener('click', function () {
+          closeActionSheet();
+          if (action.run) action.run();
+        });
+        actionSheetActions.appendChild(btn);
+      })(actions[i]);
+    }
+    actionSheet.hidden = false;
+    sheetOpen = true;
+  }
+
+  // -------------------------------------------------------------------------
+  // Build the key grid (rows x columns)
+  // -------------------------------------------------------------------------
+  function releaseAllKeyState(sendUp) {
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var wasDown = k.pointerId !== null || k.keyDown;
+      var pos = k.downPos !== null && k.downPos !== undefined ? k.downPos : k.pos;
+      cancelQueuedPress(k);
+      k.pointerId = null;
+      k.keyDown = false;
+      k.downPos = null;
+      k.el.classList.remove('pressed');
+      if (sendUp === true && wasDown) safeSend({ type: 'keyUp', position: pos });
+    }
+    swipeTrack = null;
+  }
+
+  function buildGrid() {
+    releaseAllKeyState(true);
+    var count = rows * columns;
+    keys = [];
+    while (gridEl.firstChild) gridEl.removeChild(gridEl.firstChild);
+
+    var frag = document.createDocumentFragment();
+    for (var cell = 0; cell < count; cell++) {
+      var el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'key';
+      el.dataset.cell = String(cell);
+      el.setAttribute('aria-label', (cell + 1) + '번 키');
+
+      var bg = document.createElement('img');
+      bg.className = 'key-bg';
+      bg.alt = '';
+      bg.draggable = false;
+      bg.decoding = 'async';
+      bg.hidden = true;
+
+      var img = document.createElement('img');
+      img.className = 'key-img';
+      img.alt = '';
+      img.draggable = false;
+      img.decoding = 'async';
+      img.hidden = true;
+
+      var title = document.createElement('span');
+      title.className = 'key-title';
+
+      var custom = document.createElement('span');
+      custom.className = 'key-custom';
+
+      var dot = document.createElement('span');
+      dot.className = 'key-dot';
+
+      var badge = document.createElement('span');
+      badge.className = 'key-badge';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.textContent = String(cell + 1);
+
+      el.appendChild(bg);
+      el.appendChild(img);
+      el.appendChild(title);
+      el.appendChild(custom);
+      el.appendChild(dot);
+      el.appendChild(badge);
+      frag.appendChild(el);
+
+      var k = {
+        cell: cell,
+        pos: order[cell] !== undefined ? order[cell] : cell,
+        el: el,
+        bg: bg,
+        img: img,
+        title: title,
+        custom: custom,
+        dot: dot,
+        badge: badge,
+        src: null,
+        pointerId: null,
+        keyDown: false,
+        downPos: null,
+        pendingPointer: null,
+        pressTimer: 0,
+        swiped: false
+      };
+      keys.push(k);
+      bindKey(k);
+    }
+    gridEl.appendChild(frag);
+    syncGridPositions();
+  }
+
+  function syncGridPositions() {
+    var count = rows * columns;
+    posToCell = new Array(count).fill(-1);
+    for (var cell = 0; cell < count; cell++) {
+      var k = keys[cell];
+      if (!k) continue;
+      var pos = order[cell];
+      k.pos = pos;
+      k.el.dataset.pos = String(pos);
+      k.badge.textContent = String(cell + 1);
+      if (pos >= 0 && pos < count) posToCell[pos] = cell;
+    }
+  }
+
+  function ensureGrid() {
+    var count = rows * columns;
+    if (keys.length !== count) {
+      selectedCells = [];
+      buildGrid();
+    } else {
+      syncGridPositions();
+    }
+  }
+
+  function renderAllCells() {
+    for (var cell = 0; cell < keys.length; cell++) renderCell(cell);
+  }
+
+  var SAFE_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+  function renderCell(cell) {
+    var k = keys[cell];
+    if (!k) return;
+    var pos = order[cell];
+    if (!Number.isInteger(pos)) return;
+    k.pos = pos;
+
+    var slot = slots[pos] || null;
+    var image = slot && typeof slot.image === 'string' && slot.image.length > 0 ? slot.image : null;
+
+    if (k.src !== image) {
+      k.src = image;
+      if (image) {
+        k.bg.src = image;
+        k.img.src = image;
+        k.bg.hidden = false;
+        k.img.hidden = false;
+      } else {
+        k.bg.hidden = true;
+        k.img.hidden = true;
+        k.bg.removeAttribute('src');
+        k.img.removeAttribute('src');
+      }
+    }
+
+    var tp = slot && slot.titleParameters && typeof slot.titleParameters === 'object' ? slot.titleParameters : null;
+    var rawTitle = slot && typeof slot.title === 'string' ? slot.title : '';
+    var showTitle = !tp || tp.showTitle !== false;
+    var titleText = showTitle ? rawTitle.trim() : '';
+
+    if (k.title.textContent !== titleText) k.title.textContent = titleText;
+    if (tp && typeof tp.titleColor === 'string' && SAFE_COLOR.test(tp.titleColor)) {
+      k.title.style.color = tp.titleColor;
+    } else {
+      k.title.style.color = '';
+    }
+
+    var customLabel = labels[pos] || null;
+    if (customLabel) {
+      if (k.custom.textContent !== customLabel) k.custom.textContent = customLabel;
+    } else if (k.custom.textContent !== '') {
+      k.custom.textContent = '';
+    }
+
+    var hasImage = !!image;
+    var hasCustom = !!customLabel;
+    var hasTitle = !hasImage && !!(customLabel || titleText);
+    if (hasImage) k.el.classList.add('has-image'); else k.el.classList.remove('has-image');
+    if (hasTitle) k.el.classList.add('has-title'); else k.el.classList.remove('has-title');
+    if (hasCustom) k.el.classList.add('has-custom'); else k.el.classList.remove('has-custom');
+
+    var visibleName = customLabel || titleText;
+    var ariaLabel;
+    if (customLabel) ariaLabel = customLabel;
+    else if (hasTitle) ariaLabel = visibleName;
+    else ariaLabel = (cell + 1) + '번 키' + (hasImage ? ' (이미지)' : '');
+    k.el.setAttribute('aria-label', ariaLabel);
+    if (editMode) k.el.setAttribute('aria-pressed', isCellSelected(cell) ? 'true' : 'false');
+    else k.el.removeAttribute('aria-pressed');
+  }
+
+  // -------------------------------------------------------------------------
+  // Grid sizing (square keys, 50%..200%, scrolls when larger than the screen)
+  // Keys are always 1:1 squares: at 100% the largest square grid that fits the
+  // deck area is used (centered), and the size scale multiplies the square cell
+  // and gap together so changing rows/columns or size never distorts a key.
+  // -------------------------------------------------------------------------
+  function layoutGrid() {
+    var cs = window.getComputedStyle(deckEl);
+    var padL = parseFloat(cs.paddingLeft) || 0;
+    var padR = parseFloat(cs.paddingRight) || 0;
+    var padT = parseFloat(cs.paddingTop) || 0;
+    var padB = parseFloat(cs.paddingBottom) || 0;
+    var availW = Math.max(0, deckEl.clientWidth - padL - padR);
+    var availH = Math.max(0, deckEl.clientHeight - padT - padB);
+
+    // Tighter gap: a denser grid reads as "filled" and still leaves enough air
+    // between keys for a fingertip to land cleanly.
+    var baseGap = Math.max(3, Math.min(8, Math.min(window.innerWidth, window.innerHeight) * 0.009));
+    var colCount = Math.max(1, columns);
+    var rowCount = Math.max(1, rows);
+
+    // Largest cell that lets the whole grid fit at 100%.
+    var fitW = availW > 0 ? (availW - baseGap * (colCount - 1)) / colCount : 1;
+    var fitH = availH > 0 ? (availH - baseGap * (rowCount - 1)) / rowCount : 1;
+
+    var s = keyScale / 100;
+    var cellW = Math.max(1, fitW * s);
+    var cellH = Math.max(1, fitH * s);
+    var gap = Math.max(2, baseGap * s);
+
+    // The key is a single square. Its side is the largest square that still
+    // fits the deck in BOTH axes, so rotating the phone can only make the key
+    // bigger or smaller — never a rectangle. The old code grew the cell height
+    // up to 1.7x the width to "fill" a tall grid, which is exactly what turned
+    // the keys into strips once the deck area changed shape on rotation.
+    var cell = Math.min(cellW, cellH);
+
+    var gridW = cell * colCount + gap * (colCount - 1);
+    var gridH = cell * rowCount + gap * (rowCount - 1);
+
+    gridEl.style.setProperty('--gap', gap.toFixed(2) + 'px');
+    gridEl.style.setProperty('--key-font', Math.max(9, Math.min(72, cell * 0.25)).toFixed(2) + 'px');
+    gridEl.style.setProperty('--key-radius', Math.max(6, Math.min(20, cell * 0.13)).toFixed(2) + 'px');
+    gridEl.style.setProperty('--key-dot', Math.max(3, Math.min(8, cell * 0.07)).toFixed(2) + 'px');
+    var cellSize = cell.toFixed(2) + 'px';
+    gridEl.style.setProperty('--cell', cellSize);
+    gridEl.style.setProperty('--cell-h', cellSize);
+    gridEl.style.gridTemplateColumns = 'repeat(' + colCount + ', ' + cellSize + ')';
+    gridEl.style.gridTemplateRows = 'repeat(' + rowCount + ', ' + cellSize + ')';
+    gridEl.style.width = Math.max(1, gridW).toFixed(2) + 'px';
+    gridEl.style.height = Math.max(1, gridH).toFixed(2) + 'px';
+    // Explicit pixel sizes keep every key identical, so no browser (iOS Safari
+    // included) can resolve a percentage height differently from its width.
+    for (var ki = 0; ki < keys.length; ki++) {
+      var kel = keys[ki] && keys[ki].el;
+      if (!kel) continue;
+      kel.style.width = cellSize;
+      kel.style.height = cellSize;
+    }
+
+    var scrollable = gridW > availW + 0.5 || gridH > availH + 0.5;
+    deckEl.classList.toggle('scrollable', scrollable);
+    if (!scrollable) {
+      deckEl.scrollLeft = 0;
+      deckEl.scrollTop = 0;
+    } else {
+      var maxL = Math.max(0, deckEl.scrollWidth - deckEl.clientWidth);
+      var maxT = Math.max(0, deckEl.scrollHeight - deckEl.clientHeight);
+      if (deckEl.scrollLeft > maxL) deckEl.scrollLeft = maxL;
+      if (deckEl.scrollTop > maxT) deckEl.scrollTop = maxT;
+    }
+    return scrollable;
+  }
+
+  // -------------------------------------------------------------------------
+  // Layout state application
+  // -------------------------------------------------------------------------
+  function applyConfig(msg, pageChanged) {
+    var prevCount = keys.length;
+    var nextRows = clampInt(msg.rows, limits.minRows, limits.maxRows, rows);
+    var nextCols = clampInt(msg.columns, limits.minColumns, limits.maxColumns, columns);
+    var nextScale = clampInt(msg.keyScale, limits.minScale, limits.maxScale, keyScale);
+    var nextCount = nextRows * nextCols;
+
+    if (pageChanged) {
+      // Never fall back to the previous page's order/labels.
+      order = [];
+      labels = [];
+    }
+
+    var nextOrder = normalizeOrder(msg.order, nextCount);
+    var nextLabels = normalizeLabels(msg.labels, nextCount);
+
+    rows = nextRows;
+    columns = nextCols;
+    keyScale = nextScale;
+    order = nextOrder;
+    labels = nextLabels;
+
+    if (prevCount !== nextCount || pageChanged) {
+      if (slots.length !== nextCount || pageChanged) slots = new Array(nextCount).fill(null);
+      selectedCells = [];
+      if (pageChanged) cancelLabelModal();
+    }
+    ensureGrid();
+    if (selectedCells.length) {
+      selectedCells = selectedCells.filter(function (c) { return c < keys.length; });
+    }
+    renderAllCells();
+    syncSelectionUI();
+    layoutGrid();
+    updateControls();
+  }
+
+  function applyState(msg) {
+    if (msg.limits && typeof msg.limits === 'object') {
+      var src = msg.limits;
+      var lim = limits;
+      var v;
+      v = Number(src.minRows); if (Number.isInteger(v) && v >= 1) lim.minRows = v;
+      v = Number(src.maxRows); if (Number.isInteger(v) && v >= 1) lim.maxRows = v;
+      v = Number(src.minColumns); if (Number.isInteger(v) && v >= 1) lim.minColumns = v;
+      v = Number(src.maxColumns); if (Number.isInteger(v) && v >= 1) lim.maxColumns = v;
+      v = Number(src.minScale); if (Number.isInteger(v) && v >= 10) lim.minScale = v;
+      v = Number(src.maxScale); if (Number.isInteger(v) && v >= 10) lim.maxScale = v;
+      v = Number(src.scaleStep); if (Number.isInteger(v) && v >= 1) lim.scaleStep = v;
+      v = Number(src.labelMaxLength); if (Number.isInteger(v) && v >= 1) lim.labelMaxLength = Math.min(120, v);
+      v = Number(src.nameMaxLength); if (Number.isInteger(v) && v >= 1) lim.nameMaxLength = Math.min(120, v);
+      if (lim.maxRows < lim.minRows) lim.maxRows = lim.minRows;
+      if (lim.maxColumns < lim.minColumns) lim.maxColumns = lim.minColumns;
+      if (lim.maxScale < lim.minScale) lim.maxScale = lim.minScale;
+      limits = lim;
+      labelInput.maxLength = limits.labelMaxLength;
+    }
+
+    var pageChanged = applyPageMeta(msg);
+    applyConfig(msg, pageChanged);
+
+    var list = Array.isArray(msg.slots) ? msg.slots : [];
+    var count = rows * columns;
+    slots = new Array(count).fill(null);
+    for (var i = 0; i < count; i++) slots[i] = list[i] || null;
+    renderAllCells();
+
+    var b = Number(msg.brightness);
+    if (Number.isFinite(b)) setBrightness(b);
+  }
+
+  function applyLayoutMessage(msg) {
+    var pageChanged = applyPageMeta(msg);
+    applyConfig(msg, pageChanged);
+    // A layout message carries no key images. If it also switched the page, the
+    // grid was just cleared; ask for the full state so the new page is drawn.
+    if (pageChanged) safeSend({ type: 'hello' });
+  }
+
+  // A slot frame carries only the fields that changed, so a title or state
+  // update does not resend the key image.
+  function mergeSlot(pos, patch) {
+    var cur = slots[pos];
+    var next = cur ? Object.assign({}, cur) : {
+      image: null, title: '', titleParameters: null, state: 0, actionUuid: null, exists: false
+    };
+    if (patch) {
+      for (var key in patch) {
+        if (Object.prototype.hasOwnProperty.call(patch, key)) next[key] = patch[key];
+      }
+    }
+    slots[pos] = next;
+    var cell = posToCell[pos];
+    if (cell >= 0) renderCell(cell);
+  }
+
+  function applySlotMessage(msg) {
+    var pos = Number(msg.position);
+    var count = rows * columns;
+    if (!Number.isInteger(pos) || pos < 0 || pos >= count) return;
+    mergeSlot(pos, msg.patch || msg.slot || null);
+  }
+
+  // Batched form of `slot`: OpenDeck announces a profile change one key at a
+  // time and the server collapses them, so one frame can touch many cells.
+  function applySlotsMessage(msg) {
+    var updates = msg.updates;
+    if (!Array.isArray(updates)) return;
+    var count = rows * columns;
+    for (var i = 0; i < updates.length; i++) {
+      var entry = updates[i];
+      if (!entry) continue;
+      var pos = Number(entry.position);
+      if (!Number.isInteger(pos) || pos < 0 || pos >= count) continue;
+      mergeSlot(pos, entry.patch || entry.slot || null);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Page navigation
+  // -------------------------------------------------------------------------
+  // `onDelete` removes a page straight from its long-press sheet, without
+  // entering edit mode first.
+  // `options.menu` opens the long-press action sheet; `options.draggable` lets a
+  // page be dragged to a new position in the page bar.
+  function makePageChip(page, active, connected, onSelect, onDelete, options) {
+    var opts = options || {};
+    var chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'page-chip' + (active ? ' active' : '');
+    chip.title = page.name;
+    chip.dataset.pageId = page.id;
+    if (active) chip.setAttribute('aria-current', 'page');
+
+    var label = document.createElement('span');
+    label.className = 'page-chip-label';
+    label.textContent = page.name;
+    chip.appendChild(label);
+
+    var deleteEl = null;
+    if (onDelete) {
+      deleteEl = document.createElement('span');
+      deleteEl.className = 'page-chip-x';
+      deleteEl.textContent = '×';
+      deleteEl.setAttribute('role', 'button');
+      deleteEl.setAttribute('aria-label', page.name + ' 삭제');
+      deleteEl.setAttribute('title', '삭제');
+      chip.appendChild(deleteEl);
+    }
+
+    chip.disabled = !connected;
+    chip.addEventListener('click', function (ev) {
+      if (deleteEl && (ev.target === deleteEl || deleteEl.contains(ev.target))) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (connected) onDelete();
+        return;
+      }
+      if (suppressChipClick) {
+        ev.preventDefault();
+        return;
+      }
+      if (!active && onSelect) onSelect();
+    });
+
+    if (opts.menu && connected) attachChipLongPress(chip, page, active, opts.menu);
+    if (opts.draggable && connected) attachChipDrag(chip, page);
+    return chip;
+  }
+
+  // Long press (450ms without moving) opens the page action sheet.
+  var suppressChipClick = false;
+  // A release that lands outside the chip (finger slides off, browser cancels
+  // the pointer) must still disarm the pending long press, otherwise the sheet
+  // would pop up later out of nowhere.
+  var chipPressCancel = null;
+
+  function attachChipLongPress(chip, page, active, openMenu) {
+    var timer = 0;
+    var startX = 0;
+    var startY = 0;
+    var fired = false;
+
+    function cancel() {
+      if (chipPressCancel === cancel) chipPressCancel = null;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+      }
+    }
+    chip.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      startX = e.clientX;
+      startY = e.clientY;
+      fired = false;
+      cancel();
+      chipPressCancel = cancel;
+      timer = setTimeout(function () {
+        timer = 0;
+        fired = true;
+        if (chipPressCancel === cancel) chipPressCancel = null;
+        suppressChipClick = true;
+        setTimeout(function () { suppressChipClick = false; }, 380);
+        openMenu(page, active);
+      }, 450);
+    });
+    chip.addEventListener('pointermove', function (e) {
+      if (!timer) return;
+      if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) cancel();
+    });
+    chip.addEventListener('pointerup', cancel);
+    chip.addEventListener('pointercancel', cancel);
+    chip.addEventListener('pointerleave', cancel);
+    chip.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      if (!fired) openMenu(page, active);
+    });
+  }
+
+  // Drag a root page chip sideways to reorder the page bar.
+  var chipDrag = null;
+
+  function attachChipDrag(chip, page) {
+    chip.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (chipDrag) return;
+      chipDrag = {
+        id: page.id,
+        el: chip,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false,
+        target: null,
+        before: true
+      };
+    });
+  }
+
+  function clearDropMarks() {
+    var chips = pageListEl.querySelectorAll('.page-chip');
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].classList.remove('drop-before', 'drop-after');
+    }
+  }
+
+  function endChipDrag(commit) {
+    if (!chipDrag) return;
+    var drag = chipDrag;
+    chipDrag = null;
+    drag.el.classList.remove('dragging');
+    clearDropMarks();
+    if (!commit || !drag.moved || !drag.target) return;
+    var roots = getRootPages();
+    var targetPage = drag.target;
+    var targetIndex = -1;
+    for (var i = 0; i < roots.length; i++) {
+      if (roots[i].id === targetPage.id) { targetIndex = i; break; }
+    }
+    if (targetIndex < 0) return;
+    var fromIndex = -1;
+    for (var j = 0; j < roots.length; j++) {
+      if (roots[j].id === drag.id) { fromIndex = j; break; }
+    }
+    var insertAt = drag.before ? targetIndex : targetIndex + 1;
+    if (fromIndex >= 0 && fromIndex < insertAt) insertAt -= 1;
+    if (insertAt === fromIndex) return;
+    suppressChipClick = true;
+    setTimeout(function () { suppressChipClick = false; }, 260);
+    if (!safeSend({ type: 'movePage', pageId: drag.id, index: insertAt })) {
+      showToast('연결되어 있지 않아 순서를 바꿀 수 없습니다.');
+      return;
+    }
+    showToast('페이지 순서를 바꿨습니다.');
+  }
+
+  document.addEventListener('pointermove', function (e) {
+    if (!chipDrag) return;
+    var dx = e.clientX - chipDrag.startX;
+    var dy = e.clientY - chipDrag.startY;
+    if (!chipDrag.moved) {
+      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy)) return;
+      chipDrag.moved = true;
+      chipDrag.el.classList.add('dragging');
+    }
+    var chips = pageListEl.querySelectorAll('.page-chip');
+    var best = null;
+    var bestDist = Infinity;
+    var before = true;
+    for (var i = 0; i < chips.length; i++) {
+      var chip = chips[i];
+      if (chip.dataset.pageId === chipDrag.id) continue;
+      var rect = chip.getBoundingClientRect();
+      var mid = rect.left + rect.width / 2;
+      var dist = Math.abs(e.clientX - mid);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = chip;
+        before = e.clientX < mid;
+      }
+    }
+    clearDropMarks();
+    if (!best) {
+      chipDrag.target = null;
+      return;
+    }
+    best.classList.add(before ? 'drop-before' : 'drop-after');
+    var pageId = best.dataset.pageId;
+    for (var p = 0; p < pages.length; p++) {
+      if (pages[p].id === pageId) { chipDrag.target = pages[p]; break; }
+    }
+    chipDrag.before = before;
+  }, { passive: true });
+
+  document.addEventListener('pointerup', function () {
+    if (chipDrag && chipDrag.moved) {
+      // Let the click handler see the suppression flag set by endChipDrag.
+      endChipDrag(true);
+      suppressChipClick = true;
+      setTimeout(function () { suppressChipClick = false; }, 260);
+      return;
+    }
+    if (chipDrag) endChipDrag(false);
+  });
+
+  document.addEventListener('pointercancel', function () {
+    if (chipDrag) endChipDrag(false);
+    if (chipPressCancel) chipPressCancel();
+  });
+
+  // Releasing anywhere (drag end, pointer leaving the chip) disarms a pending
+  // chip long press so no menu opens after the finger is already gone.
+  document.addEventListener('pointerup', function () {
+    if (chipPressCancel) chipPressCancel();
+  });
+
+  // Page long-press menu.
+  function openPageMenu(page, isActive) {
+    var roots = getRootPages();
+    var actions = [];
+    if (!isActive) {
+      actions.push({
+        label: '페이지 열기',
+        mark: '→',
+        run: function () { requestSwitchPage(page.id); }
+      });
+    }
+    actions.push({
+      label: '이름 바꾸기',
+      mark: '✎',
+      run: function () { openRenamePageModal(page.id); }
+    });
+    if (isActive) {
+      actions.push({
+        label: '키 편집',
+        mark: '✎',
+        run: function () { setEditMode(true); }
+      });
+    }
+    actions.push({
+      label: '복제',
+      mark: '⧉',
+      disabled: !isActive,
+      run: function () { requestDuplicatePage(page); }
+    });
+    actions.push({
+      label: '페이지 삭제',
+      mark: '🗑',
+      danger: true,
+      disabled: roots.length <= 1,
+      run: function () { requestDeletePage(page, roots.length <= 1); }
+    });
+    openActionSheet('페이지 · ' + page.name, actions);
+  }
+
+  function requestDuplicatePage(page) {
+    if (!page) return;
+    if (!safeSend({ type: 'duplicatePage', pageId: page.id })) {
+      showToast('연결되어 있지 않아 복제할 수 없습니다.');
+      return;
+    }
+    showToast('"' + page.name + '" 페이지를 복제했습니다.');
+  }
+
+  // The top bar shows the current page name so "where am I" never needs a
+  // glance at the page bar.
+  function renderLocationLabel(active) {
+    if (!locLabelEl) return;
+    if (!active) {
+      locLabelEl.hidden = true;
+      return;
+    }
+    locLabelEl.hidden = false;
+    if (locMarkEl) locMarkEl.textContent = '▦';
+    if (locNameEl) locNameEl.textContent = active.name;
+  }
+
+  function renderPageBar() {
+    if (!pageListEl) return;
+    var connected = connState === 'connected';
+    var active = getActivePage();
+    var roots = getRootPages();
+    renderLocationLabel(active);
+
+    while (pageListEl.firstChild) pageListEl.removeChild(pageListEl.firstChild);
+
+    for (var i = 0; i < roots.length; i++) {
+      (function (page) {
+        var isActive = page.id === activePageId;
+        pageListEl.appendChild(makePageChip(page, isActive, connected, function () {
+          requestSwitchPage(page.id);
+        }, function () {
+          requestDeletePage(page, roots.length <= 1);
+        }, { menu: openPageMenu, draggable: true }));
+      })(roots[i]);
+    }
+
+    if (pageAddBtn) pageAddBtn.disabled = !connected;
+
+    // Keep the active chip visible in a scrollable page bar.
+    var activeChip = pageListEl.querySelector('.page-chip.active');
+    if (activeChip && pageListEl.scrollWidth > pageListEl.clientWidth) {
+      var barRect = pageListEl.getBoundingClientRect();
+      var chipRect = activeChip.getBoundingClientRect();
+      if (chipRect.left < barRect.left + 8 || chipRect.right > barRect.right - 8) {
+        try {
+          activeChip.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+        } catch (err) {
+          activeChip.scrollIntoView(false);
+        }
+      }
+    }
+  }
+
+  function requestCreatePage() {
+    if (!safeSend({ type: 'createPage' })) {
+      showToast('연결되어 있지 않아 페이지를 추가할 수 없습니다.');
+      return;
+    }
+    showToast('새 페이지를 추가했습니다.');
+  }
+
+  // Shared delete path used by the page bar × and by the edit bar button, so
+  // both ask the same confirmation and report the same result.
+  function requestDeletePage(page, isLastRoot) {
+    if (!page) return;
+    if (isLastRoot) {
+      showToast('마지막 페이지는 삭제할 수 없습니다.');
+      return;
+    }
+    if (!window.confirm('"' + page.name + '" 페이지를 삭제할까요? 이 페이지의 키 배치도 함께 삭제됩니다.')) return;
+    if (!safeSend({ type: 'deletePage', pageId: page.id })) {
+      showToast('연결되어 있지 않아 삭제할 수 없습니다.');
+      return;
+    }
+    selectCell(null);
+    showToast('페이지를 삭제했습니다.');
+  }
+
+  function requestDeleteActivePage() {
+    var active = getActivePage();
+    if (!active) return;
+    requestDeletePage(active, getRootPages().length <= 1);
+  }
+
+  // -------------------------------------------------------------------------
+  // Persisted / shared controls (keys, size, edit actions)
+  // -------------------------------------------------------------------------
+  function updateControls() {
+    rowsVal.textContent = String(rows);
+    colsVal.textContent = String(columns);
+    sizeVal.textContent = keyScale + '%';
+
+
+    var connected = connState === 'connected';
+    rowsMinusBtn.disabled = !connected || rows <= limits.minRows;
+    rowsPlusBtn.disabled = !connected || rows >= limits.maxRows;
+    colsMinusBtn.disabled = !connected || columns <= limits.minColumns;
+    colsPlusBtn.disabled = !connected || columns >= limits.maxColumns;
+    sizeMinusBtn.disabled = !connected || keyScale <= limits.minScale;
+    sizePlusBtn.disabled = !connected || keyScale >= limits.maxScale;
+    editBtn.disabled = !connected;
+    resetBtn.disabled = !connected;
+    if (layoutBtn) layoutBtn.disabled = false;
+    syncSelectionUI();
+    renderPageBar();
+    renderSwipeHint();
+  }
+
+  function applyResizeLocal(nextRows, nextCols) {
+    var oldCount = rows * columns;
+    var newCount = nextRows * nextCols;
+    rows = nextRows;
+    columns = nextCols;
+
+    var nextOrder = order.slice();
+    if (newCount > oldCount) {
+      for (var p = oldCount; p < newCount; p++) nextOrder.push(p);
+    } else if (newCount < oldCount) {
+      nextOrder = nextOrder.filter(function (pos) { return pos < newCount; });
+    }
+    order = isValidOrder(nextOrder, newCount) ? nextOrder : identityOrder(newCount);
+
+    var nextLabels = new Array(newCount);
+    for (var i = 0; i < newCount; i++) nextLabels[i] = i < labels.length ? labels[i] : null;
+    labels = nextLabels;
+
+    slots = new Array(newCount).fill(null);
+    selectedCells = [];
+
+    ensureGrid();
+    renderAllCells();
+    syncSelectionUI();
+    layoutGrid();
+    updateControls();
+  }
+
+  function requestResize(nextRows, nextCols) {
+    nextRows = clampInt(nextRows, limits.minRows, limits.maxRows, rows);
+    nextCols = clampInt(nextCols, limits.minColumns, limits.maxColumns, columns);
+    if (nextRows === rows && nextCols === columns) return;
+    if (!safeSend({ type: 'resize', rows: nextRows, columns: nextCols })) {
+      showToast('연결되어 있지 않아 바꿀 수 없습니다.');
+      return;
+    }
+    applyResizeLocal(nextRows, nextCols);
+    showToast(nextCols + '×' + nextRows + ' · ' + (nextRows * nextCols) + '키');
+  }
+
+  function requestScale(nextScale) {
+    nextScale = clampInt(nextScale, limits.minScale, limits.maxScale, keyScale);
+    if (nextScale === keyScale) return;
+    if (!safeSend({ type: 'keyScale', keyScale: nextScale })) {
+      showToast('연결되어 있지 않아 바꿀 수 없습니다.');
+      return;
+    }
+    keyScale = nextScale;
+    var scrollable = layoutGrid();
+    updateControls();
+    showToast('키 크기 ' + keyScale + '%' + (scrollable ? ' · 화면을 밀어 이동' : ''));
+  }
+
+  function resetAllLayout() {
+    if (!window.confirm('키 개수·크기·이름·배치를 모두 처음 상태(5×3, 크기 100%)로 되돌릴까요?')) return;
+    if (!safeSend({ type: 'resetAll' })) {
+      showToast('연결되어 있지 않아 초기화할 수 없습니다.');
+      return;
+    }
+    cancelLabelModal();
+    editMode = false;
+    selectedCells = [];
+    pages = [{ id: 'p1', name: '페이지 1' }];
+    activePageId = 'p1';
+    var shapeChanged = rows !== 3 || columns !== 5;
+    rows = 3;
+    columns = 5;
+    keyScale = 100;
+    order = identityOrder(15);
+    labels = new Array(15).fill(null);
+    if (shapeChanged) slots = new Array(15).fill(null);
+    ensureGrid();
+    renderAllCells();
+    syncSelectionUI();
+    layoutGrid();
+    updateControls();
+    showToast('처음 상태로 초기화했습니다.');
+  }
+
+  // -------------------------------------------------------------------------
+  // Edit mode: swap key positions / custom labels
+  // -------------------------------------------------------------------------
+  function setEditMode(next) {
+    if (editMode === next) return;
+    if (!next) cancelLabelModal();
+    // The edit bar lives in the dock, which focus mode hides; leaving focus is
+    // the only way the user can see what they are editing.
+    if (next && focusMode) setFocusMode(false);
+    editMode = next;
+    selectedCells = [];
+    releaseAllKeyState(true);
+    syncSelectionUI();
+  }
+
+  function isCellSelected(cell) {
+    return selectedCells.indexOf(cell) >= 0;
+  }
+
+  // The last tapped cell drives single-target actions (rename, swap...).
+  function primaryCell() {
+    return selectedCells.length ? selectedCells[selectedCells.length - 1] : null;
+  }
+
+  function selectCell(cell) {
+    if (cell === null || cell === undefined) {
+      selectedCells = [];
+    } else {
+      selectedCells = isCellSelected(cell) ? [] : [cell];
+    }
+    syncSelectionUI();
+  }
+
+  // Toggle one cell without touching the rest (multi-select).
+  function toggleCell(cell) {
+    if (isCellSelected(cell)) {
+      selectedCells = selectedCells.filter(function (c) { return c !== cell; });
+    } else {
+      selectedCells = selectedCells.concat([cell]);
+    }
+    syncSelectionUI();
+  }
+
+  function clearSelection() {
+    selectedCells = [];
+    syncSelectionUI();
+  }
+
+  function selectAllCells() {
+    var all = [];
+    for (var i = 0; i < keys.length; i++) all.push(i);
+    selectedCells = all;
+    syncSelectionUI();
+  }
+
+  function syncSelectionUI() {
+    if (!editMode) selectedCells = [];
+    // Drop cells that no longer exist (rows/columns shrank).
+    selectedCells = selectedCells.filter(function (c) {
+      return Number.isInteger(c) && c >= 0 && c < keys.length;
+    });
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var selected = editMode && isCellSelected(i);
+      if (selected) k.el.classList.add('selected'); else k.el.classList.remove('selected');
+      if (editMode) k.el.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      else k.el.removeAttribute('aria-pressed');
+    }
+    if (gridEl) {
+      if (editMode) gridEl.classList.add('editing'); else gridEl.classList.remove('editing');
+    }
+    if (controlsEl) {
+      if (editMode) controlsEl.classList.add('editing'); else controlsEl.classList.remove('editing');
+    }
+    if (editBtn) {
+      editBtn.setAttribute('aria-pressed', editMode ? 'true' : 'false');
+      editBtn.title = editMode ? '편집 끝내기' : '편집';
+      editBtn.setAttribute('aria-label', editMode ? '편집 모드 끝내기' : '키 편집 모드');
+    }
+    if (editCountEl) {
+      editCountEl.textContent = editMode
+        ? (selectedCells.length ? selectedCells.length + '개 선택' : '선택 없음')
+        : '';
+    }
+    if (editAllBtn) {
+      var allSelected = editMode && selectedCells.length === keys.length && keys.length > 0;
+      editAllBtn.hidden = !editMode;
+      editAllBtn.textContent = allSelected ? '선택 해제' : '전체 선택';
+    }
+    if (!editBar) return;
+    editBar.hidden = !editMode;
+    var count = selectedCells.length;
+    var single = count === 1 ? primaryCell() : null;
+    var multi = count > 1;
+
+    // Actions that need exactly one target.
+    var canSingle = single !== null && !!keys[single];
+    var pos = canSingle ? order[single] : null;
+    var hasLabel = canSingle && pos !== undefined && !!(labels[pos]);
+
+    // Pages: renaming / deleting the page bar entry is available when nothing
+    // is selected, so the bar itself stays uncluttered.
+    var active = getActivePage();
+    var roots = getRootPages();
+    var showPageActions = editMode && count === 0;
+
+    editRenameBtn.hidden = !canSingle;
+    editRenameBtn.textContent = hasLabel ? '이름 수정' : '키 이름';
+    if (editSwapBtn) {
+      editSwapBtn.hidden = !multi;
+      editSwapBtn.disabled = count !== 2;
+    }
+    if (editDeselectBtn) editDeselectBtn.hidden = count === 0;
+    pageRenameBtn.hidden = !showPageActions;
+    pageRenameBtn.textContent = '페이지 이름';
+    pageRenameBtn.disabled = !active;
+    pageDeleteBtn.hidden = !showPageActions;
+    pageDeleteBtn.textContent = '페이지 삭제';
+    pageDeleteBtn.disabled = !active || roots.length <= 1;
+
+    renderModeBar();
+  }
+
+  // Edit mode tap = toggle membership in the selection. Nothing destructive
+  // happens on tap any more: moving keys is an explicit action in the dock, so
+  // a mis-tap can never secretly swap two keys.
+  function handleEditTap(k) {
+    if (!editMode) return;
+    wakeWanted = true;
+    requestWakeLock();
+    toggleCell(k.cell);
+  }
+
+  // Explicit swap: exactly two selected keys trade places.
+  function requestSwapSelected() {
+    if (selectedCells.length !== 2) {
+      showToast('자리를 바꿀 키 두 개를 선택하세요.');
+      return;
+    }
+    var a = selectedCells[0];
+    var b = selectedCells[1];
+    clearSelection();
+    if (!safeSend({ type: 'swapKeys', a: a, b: b })) {
+      showToast('연결되어 있지 않아 바꿀 수 없습니다.');
+      return;
+    }
+    showToast((a + 1) + '번 ↔ ' + (b + 1) + '번 키 위치를 바꿨습니다');
+  }
+
+  function setModalTexts(title, sub) {
+    if (labelTitleEl) labelTitleEl.textContent = title;
+    if (labelSubEl) labelSubEl.textContent = sub;
+  }
+
+  function openLabelModal() {
+    var cell = primaryCell();
+    if (!editMode || cell === null || !keys[cell]) return;
+    modalMode = 'label';
+    modalPageId = null;
+    modalCell = cell;
+    modalPos = order[cell];
+    var current = labels[modalPos] || '';
+    var slot = slots[modalPos];
+    var fallback = slot && typeof slot.title === 'string' ? slot.title.trim() : '';
+    setModalTexts('키 이름 바꾸기', '이 키에만 표시되는 이름입니다. 비워 두고 저장하면 원래 이미지/이름으로 돌아갑니다.');
+    labelInput.value = current;
+    labelInput.placeholder = fallback ? ('예: ' + fallback) : '예: 마이크 음소거';
+    labelInput.maxLength = limits.labelMaxLength;
+    labelModal.hidden = false;
+    try {
+      labelInput.focus();
+      labelInput.select();
+    } catch (err) { /* ignore */ }
+  }
+
+  function openRenamePageModal(pageId) {
+    var page = findPageById(pageId);
+    if (!page) return;
+    modalMode = 'renamePage';
+    modalPageId = pageId;
+    modalCell = null;
+    modalPos = null;
+    setModalTexts('페이지 이름 바꾸기', '폰에 표시되는 페이지 이름입니다. (최대 ' + limits.nameMaxLength + '자)');
+    labelInput.value = page.name;
+    labelInput.placeholder = '예: 작업';
+    labelInput.maxLength = limits.nameMaxLength;
+    labelModal.hidden = false;
+    try {
+      labelInput.focus();
+      labelInput.select();
+    } catch (err) { /* ignore */ }
+  }
+
+  function closeLabelModal(restoreFocus) {
+    if (labelModal.hidden) return;
+    labelModal.hidden = true;
+    var cell = modalCell;
+    modalCell = null;
+    modalPos = null;
+    modalPageId = null;
+    modalMode = 'label';
+    if (restoreFocus && cell !== null && keys[cell]) {
+      try { keys[cell].el.focus(); } catch (err) { /* ignore */ }
+    }
+  }
+
+  function cancelLabelModal() {
+    closeLabelModal(false);
+  }
+
+  function saveLabelModal() {
+    if (modalMode === 'renamePage') {
+      var pageId = modalPageId;
+      var page = findPageById(pageId);
+      var raw = labelInput.value.replace(/\s+/g, ' ').trim();
+      var nameChars = Array.from(raw);
+      if (nameChars.length > limits.nameMaxLength) raw = nameChars.slice(0, limits.nameMaxLength).join('');
+      if (!page || !raw) {
+        showToast('이름을 입력하세요.');
+        return;
+      }
+      closeLabelModal(true);
+      if (raw === page.name) return;
+      if (!safeSend({ type: 'renamePage', pageId: pageId, name: raw })) {
+        showToast('연결되어 있지 않습니다.');
+        return;
+      }
+      showToast('이름을 바꿨습니다.');
+      return;
+    }
+    if (modalPos === null) return;
+    var pos = modalPos;
+    var value = labelInput.value.replace(/\s+/g, ' ').trim();
+    var chars = Array.from(value);
+    if (chars.length > limits.labelMaxLength) value = chars.slice(0, limits.labelMaxLength).join('');
+    closeLabelModal(true);
+    if (!safeSend({ type: 'setLabel', position: pos, label: value })) {
+      showToast('연결되어 있지 않습니다.');
+      return;
+    }
+    showToast(value ? '키 이름을 저장했습니다.' : '키 이름을 지웠습니다.');
+  }
+
+  // -------------------------------------------------------------------------
+  // Connection state
+  // -------------------------------------------------------------------------
+  var ws = null;
+  var wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
+  var reconnectTimer = 0;
+  var reconnectAttempt = 0;
+  var manualDisconnect = false;
+  var serverOff = false;
+  // The deck address was replaced or this device was disconnected from the PC:
+  // reconnect would only meet 4401 again, so the page parks on a clear message.
+  var authRevoked = false;
+  var connState = 'connecting';
+  var overlayMode = null;
+  var wakeLock = null;
+  var wakeWanted = true;
+  // Liveness watchdog: a phone that loses Wi-Fi often keeps a WebSocket in the
+  // OPEN state for minutes. A periodic app-level ping plus a receive deadline
+  // turns that silent death into a fast reconnect.
+  var pingTimer = 0;
+  var lastMessageAt = 0;
+  var PING_INTERVAL_MS = 8000;
+  var DEAD_SOCKET_MS = 22000;
+
+  var STATE_TEXT = {
+    connecting: '연결 중…',
+    connected: '연결됨',
+    reconnecting: '재연결 중…',
+    off: '서버 꺼짐',
+    disconnected: '연결 끊김'
+  };
+
+  function setConnState(next) {
+    connState = next;
+    statusDot.dataset.state = next;
+    statusText.textContent = STATE_TEXT[next] || next;
+    disconnectBtn.disabled = next === 'disconnected';
+    // A brief reconnect (phone lock, server restart) must not throw the user out
+    // of edit mode; only an intentional disconnect resets the editing state.
+    if (next === 'disconnected' && editMode) {
+      cancelLabelModal();
+      editMode = false;
+      selectedCells = [];
+      releaseAllKeyState(false);
+    } else if (next !== 'connected') {
+      releaseAllKeyState(false);
+    }
+    updateControls();
+  }
+
+  function setOverlay(mode) {
+    if (overlayMode === mode) return;
+    overlayMode = mode;
+    if (!mode) {
+      overlay.hidden = true;
+      return;
+    }
+    if (mode === 'manual') {
+      overlaySpin.hidden = true;
+      overlayTitle.textContent = '연결을 끊었습니다';
+      overlaySub.textContent = '가상 데크 연결이 해제되었습니다. 다시 사용하려면 아래 버튼을 누르세요.';
+      overlayBtn.hidden = false;
+    } else if (mode === 'offline') {
+      overlaySpin.hidden = false;
+      overlayTitle.textContent = '서버가 꺼졌습니다';
+      overlaySub.textContent = 'PC에서 WebDeck 서버를 다시 켜면 자동으로 연결됩니다.';
+      overlayBtn.hidden = true;
+    } else if (mode === 'server-off') {
+      overlaySpin.hidden = true;
+      overlayTitle.textContent = 'PC 서버를 껐습니다';
+      overlaySub.textContent = '포트 3000이 닫히고 OpenDeck 덱도 해제되었으며, PC의 WebDeck 플러그인도 함께 종료되었습니다. 다시 쓰려면 OpenDeck에서 플러그인을 다시 시작한 뒤 서버를 켜세요.';
+      overlayBtn.hidden = true;
+    } else if (mode === 'revoked') {
+      overlaySpin.hidden = true;
+      overlayTitle.textContent = '연결이 해제되었습니다';
+      overlaySub.textContent = '이 기기의 접속이 끊겼습니다. PC 제어 화면에서 덱 주소(QR)를 다시 확인한 뒤 열어 주세요.';
+      overlayBtn.hidden = true;
+    } else {
+      overlaySpin.hidden = false;
+      overlayTitle.textContent = '연결이 끊어졌습니다';
+      overlaySub.textContent = '다시 연결하는 중…';
+      overlayBtn.hidden = true;
+    }
+    overlay.hidden = false;
+  }
+
+  function safeSend(msg) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      try {
+        ws.send(JSON.stringify(msg));
+        return true;
+      } catch (err) {
+        /* fall through */
+      }
+    }
+    return false;
+  }
+
+  function clearReconnectTimer() {
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = 0;
+    }
+  }
+
+  function scheduleReconnect(delay) {
+    if (manualDisconnect) return;
+    clearReconnectTimer();
+    // Jitter keeps several phones from reconnecting in lockstep after a server
+    // restart or a Wi-Fi outage.
+    var jittered = Math.round(delay * (0.85 + Math.random() * 0.3));
+    reconnectTimer = setTimeout(function () {
+      reconnectTimer = 0;
+      connect();
+    }, jittered);
+  }
+
+  function stopPingWatchdog() {
+    if (pingTimer) {
+      clearInterval(pingTimer);
+      pingTimer = 0;
+    }
+  }
+
+  // Sends an app-level ping and drops the socket when nothing has arrived for
+  // DEAD_SOCKET_MS. Closing here leads to the normal onclose -> reconnect path.
+  function startPingWatchdog(sock) {
+    stopPingWatchdog();
+    lastMessageAt = Date.now();
+    pingTimer = setInterval(function () {
+      if (ws !== sock) {
+        stopPingWatchdog();
+        return;
+      }
+      var silentFor = Date.now() - lastMessageAt;
+      if (silentFor > DEAD_SOCKET_MS) {
+        stopPingWatchdog();
+        try { sock.close(4000, 'watchdog'); } catch (err) { /* ignore */ }
+        try { sock.terminate && sock.terminate(); } catch (err) { /* ignore */ }
+        handleLostConnection();
+        return;
+      }
+      safeSend({ type: 'ping' });
+    }, PING_INTERVAL_MS);
+  }
+
+  function connect() {
+    if (manualDisconnect) return;
+    clearReconnectTimer();
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+
+    var sock;
+    try {
+      sock = new WebSocket(wsUrl);
+    } catch (err) {
+      handleLostConnection();
+      return;
+    }
+    ws = sock;
+
+    if (connState !== 'off' && connState !== 'reconnecting') {
+      setConnState(reconnectAttempt > 0 ? 'reconnecting' : 'connecting');
+    }
+
+    sock.onopen = function () {
+      if (ws !== sock) return;
+      reconnectAttempt = 0;
+      serverOff = false;
+      wakeWanted = true;
+      setConnState('connected');
+      setOverlay(null);
+      requestWakeLock();
+      startPingWatchdog(sock);
+      safeSend({ type: 'hello' });
+    };
+
+    sock.onmessage = function (ev) {
+      if (ws !== sock) return;
+      lastMessageAt = Date.now();
+      var msg;
+      try {
+        msg = JSON.parse(ev.data);
+      } catch (err) {
+        return;
+      }
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'pong') {
+        /* liveness only */
+      } else if (msg.type === 'state') {
+        applyState(msg);
+      } else if (msg.type === 'layout') {
+        applyLayoutMessage(msg);
+      } else if (msg.type === 'slot') {
+        applySlotMessage(msg);
+      } else if (msg.type === 'slots') {
+        applySlotsMessage(msg);
+      } else if (msg.type === 'brightness') {
+        setBrightness(msg.brightness);
+      } else if (msg.type === 'server-off') {
+        serverOff = true;
+        releaseAllKeyState(false);
+        if (!manualDisconnect) setConnState('off');
+      } else if (msg.type === 'shutting-down') {
+        // The server is about to close this socket on purpose; never treat that
+        // as a lost connection and never try to reconnect into a dead port.
+        manualDisconnect = true;
+        wakeWanted = false;
+        clearReconnectTimer();
+        showShutdownOverlay();
+      } else if (msg.type === 'revoked') {
+        showRevokedOverlay();
+      }
+    };
+
+    sock.onerror = function () {
+      if (ws !== sock) return;
+      try { sock.close(); } catch (err) { /* ignore */ }
+    };
+
+    sock.onclose = function (ev) {
+      if (ws !== sock) return;
+      stopPingWatchdog();
+      ws = null;
+      releaseAllKeyState(false);
+      if (authRevoked) {
+        setConnState('off');
+        setOverlay('revoked');
+        return;
+      }
+      // 4401 is the server refusing the session: retrying would spin forever on
+      // a page the server will never serve again.
+      if (ev && ev.code === 4401) {
+        showRevokedOverlay();
+        return;
+      }
+      if (manualDisconnect) {
+        setConnState('disconnected');
+        setOverlay('manual');
+        return;
+      }
+      handleLostConnection();
+    };
+  }
+
+  // Fired when the PC replaces the deck address or disconnects this device.
+  // Nothing the user can do on the phone fixes it, so no reconnect is scheduled
+  // and the overlay says where to get the new link.
+  function showRevokedOverlay() {
+    authRevoked = true;
+    manualDisconnect = true;
+    wakeWanted = false;
+    clearReconnectTimer();
+    stopPingWatchdog();
+    releaseWakeLock();
+    releaseAllKeyState(false);
+    var sock = ws;
+    ws = null;
+    if (sock) {
+      try { sock.close(1000, 'revoked'); } catch (err) { /* ignore */ }
+    }
+    setConnState('off');
+    setOverlay('revoked');
+  }
+
+  function handleLostConnection() {
+    if (manualDisconnect) return;
+    reconnectAttempt += 1;
+
+    if (serverOff) {
+      setConnState('off');
+      setOverlay('offline');
+      scheduleReconnect(2000);
+      return;
+    }
+
+    setConnState('reconnecting');
+    if (reconnectAttempt >= 2) setOverlay('reconnecting');
+    // Back off up to 10s so a long server outage does not turn several phones
+    // into a reconnect storm the moment the server comes back.
+    var delay = Math.min(10000, Math.round(800 * Math.pow(1.5, reconnectAttempt - 1)));
+    scheduleReconnect(delay);
+  }
+
+  function nudgeConnect() {
+    if (manualDisconnect) return;
+    if (!ws) {
+      clearReconnectTimer();
+      connect();
+    }
+  }
+
+  function manualDisconnectNow() {
+    manualDisconnect = true;
+    wakeWanted = false;
+    clearReconnectTimer();
+    stopPingWatchdog();
+    releaseWakeLock();
+    releaseAllKeyState(true);
+
+    var sock = ws;
+    ws = null;
+    if (sock) {
+      try {
+        if (sock.readyState === WebSocket.OPEN) {
+          sock.send(JSON.stringify({ type: 'disconnect' }));
+        }
+      } catch (err) { /* ignore */ }
+      try { sock.close(1000, 'user-disconnect'); } catch (err) { /* ignore */ }
+    }
+
+    setConnState('disconnected');
+    setOverlay('manual');
+  }
+
+  // -------------------------------------------------------------------------
+  // Exit menu — two levels, each one a superset of the previous:
+  //   1. 폰 연결만 끊기 : this phone stops controlling, server keeps running.
+  //   2. PC 서버 끄기   : port 3000 closes, the control screen closes with it,
+  //                       and the OpenDeck deck is released.
+  // -------------------------------------------------------------------------
+  function requestServerShutdown() {
+    if (!ws) {
+      showToast('연결되어 있지 않습니다.');
+      return;
+    }
+    var sent = safeSend({ type: 'shutdownServer' });
+    if (!sent) {
+      showToast('연결되어 있지 않아 서버를 끌 수 없습니다.');
+      return;
+    }
+    manualDisconnect = true;
+    wakeWanted = false;
+    clearReconnectTimer();
+    showShutdownOverlay();
+  }
+
+  // The overlay stays up after a server shutdown: reconnect is pointless because
+  // nothing is listening any more. The socket is dropped here so a later
+  // "다시 연결" cannot hit a half-open socket and stall on "연결 중…".
+  function showShutdownOverlay() {
+    stopPingWatchdog();
+    releaseWakeLock();
+    releaseAllKeyState(false);
+    var sock = ws;
+    ws = null;
+    if (sock) {
+      try { sock.close(1000, 'server-shutdown'); } catch (err) { /* ignore */ }
+    }
+    setConnState('off');
+    setOverlay('server-off');
+  }
+
+  function openExitMenu() {
+    var connected = connState === 'connected';
+    openActionSheet('연결과 서버 종료', [
+      {
+        label: '폰 연결만 끊기',
+        mark: '📱',
+        run: function () { manualDisconnectNow(); }
+      },
+      {
+        label: 'PC 서버 끄기',
+        mark: '⏻',
+        danger: true,
+        disabled: !connected,
+        run: function () {
+          var ok = window.confirm('PC 쪽 WebDeck 서버를 끌까요?\n\n· 포트 3000이 닫히고 OpenDeck 덱이 사라집니다.\n· PC의 제어 화면과 WebDeck 플러그인도 함께 종료됩니다.\n· 저장된 페이지 배치는 그대로 남습니다.\n\n다시 쓰려면 OpenDeck에서 플러그인을 다시 시작한 뒤 서버를 켜야 합니다.');
+          if (ok) requestServerShutdown();
+        }
+      }
+    ]);
+  }
+
+  function resumeConnect() {
+    manualDisconnect = false;
+    serverOff = false;
+    authRevoked = false;
+    reconnectAttempt = 0;
+    wakeWanted = true;
+    setOverlay(null);
+    setConnState('connecting');
+    connect();
+  }
+
+  // -------------------------------------------------------------------------
+  // State application helpers
+  // -------------------------------------------------------------------------
+  function setBrightness(value) {
+    var v = Number(value);
+    if (!Number.isFinite(v)) return;
+    v = Math.max(0, Math.min(100, v));
+    gridEl.style.filter = 'brightness(' + (0.4 + 0.6 * (v / 100)).toFixed(3) + ')';
+  }
+
+
+  // -------------------------------------------------------------------------
+  // Key press handling (pointer events -> immediate keyDown / keyUp)
+  // -------------------------------------------------------------------------
+  function pressKey(k, pointerId) {
+    if (k.pointerId !== null) return;
+    k.pointerId = pointerId;
+    k.downPos = k.pos;
+    k.el.classList.add('pressed');
+    wakeWanted = true;
+    requestWakeLock();
+    haptic(HAPTIC_KEYPRESS_MS);
+    if (!safeSend({ type: 'keyDown', position: k.downPos })) nudgeConnect();
+  }
+
+  function releaseKey(k, pointerId) {
+    if (k.pointerId === null) return;
+    if (pointerId !== undefined && pointerId !== k.pointerId) return;
+    var pos = k.downPos !== null && k.downPos !== undefined ? k.downPos : k.pos;
+    k.pointerId = null;
+    if (!k.keyDown) {
+      k.el.classList.remove('pressed');
+      k.downPos = null;
+    }
+    safeSend({ type: 'keyUp', position: pos });
+  }
+
+  function isActivationKey(key) {
+    return key === ' ' || key === 'Enter' || key === 'Spacebar';
+  }
+
+  // -------------------------------------------------------------------------
+  // Horizontal swipe -> previous / next page
+  // A swipe must never fire the key it started on, so a press is queued for a
+  // few dozen ms: if the finger travels sideways first, the press is dropped and
+  // the page flips instead. Visual feedback is immediate either way.
+  // -------------------------------------------------------------------------
+  var KEY_PRESS_DELAY_MS = 80;
+  var SWIPE_START_PX = 16;
+  var SWIPE_MIN_PX = 52;
+  var swipeTrack = null;
+
+  function swipeEnabled() {
+    return !editMode && !deckEl.classList.contains('scrollable') && getRootPages().length > 1;
+  }
+
+  function beginSwipe(e) {
+    if (!swipeEnabled()) return false;
+    swipeTrack = { x: e.clientX, y: e.clientY, fired: false };
+    return true;
+  }
+
+  function updateSwipe(e) {
+    if (!swipeTrack || swipeTrack.fired) return swipeTrack ? swipeTrack.fired : false;
+    var dx = e.clientX - swipeTrack.x;
+    var dy = e.clientY - swipeTrack.y;
+    if (Math.abs(dx) > SWIPE_START_PX && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      swipeTrack.fired = true;
+      return true;
+    }
+    return false;
+  }
+
+  function endSwipe(e) {
+    var t = swipeTrack;
+    swipeTrack = null;
+    if (!t || !t.fired) return false;
+    var dx = e.clientX - t.x;
+    if (Math.abs(dx) < SWIPE_MIN_PX) return false;
+    // Swiping left shows the next page, right shows the previous one.
+    if (!goToAdjacentRootPage(dx < 0 ? 1 : -1)) return false;
+    markSwipeHintSeen();
+    return true;
+  }
+
+  // The hint appears only while it can still teach something: several pages,
+  // normal view, and not after the user has already swiped once.
+  var SWIPE_HINT_KEY = 'webdeck.swipeHintSeen';
+
+  function renderSwipeHint() {
+    if (!swipeHintEl) return;
+    var seen = false;
+    try { seen = window.localStorage.getItem(SWIPE_HINT_KEY) === '1'; } catch (err) { /* ignore */ }
+    var show = !seen && !editMode && !focusMode && !layoutPanelOpen &&
+      getRootPages().length > 1 && connState === 'connected';
+    swipeHintEl.hidden = !show;
+  }
+
+  function markSwipeHintSeen() {
+    try { window.localStorage.setItem(SWIPE_HINT_KEY, '1'); } catch (err) { /* ignore */ }
+    renderSwipeHint();
+  }
+
+  function goToAdjacentRootPage(delta) {
+    var roots = getRootPages();
+    if (roots.length < 2) return false;
+    var idx = -1;
+    for (var i = 0; i < roots.length; i++) {
+      if (roots[i].id === activePageId) { idx = i; break; }
+    }
+    if (idx < 0) idx = 0;
+    var next = roots[(idx + delta + roots.length) % roots.length];
+    if (!next || next.id === activePageId) return false;
+    requestSwitchPage(next.id);
+    return true;
+  }
+
+  function queueKeyPress(k, pointerId) {
+    k.el.classList.add('pressed');
+    k.pendingPointer = pointerId;
+    k.pressTimer = setTimeout(function () {
+      k.pressTimer = 0;
+      if (k.pendingPointer !== pointerId || k.swiped) return;
+      k.pendingPointer = null;
+      pressKey(k, pointerId);
+    }, KEY_PRESS_DELAY_MS);
+  }
+
+  function cancelQueuedPress(k) {
+    if (k.pressTimer) {
+      clearTimeout(k.pressTimer);
+      k.pressTimer = 0;
+    }
+    k.pendingPointer = null;
+    k.el.classList.remove('pressed');
+  }
+
+  function bindKey(k) {
+    var el = k.el;
+
+    el.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      if (editMode) {
+        handleEditTap(k);
+        return;
+      }
+      // A horizontal drag anywhere on the deck flips pages; remember the origin
+      // so the release can tell a swipe from a tap.
+      k.swiped = false;
+      beginSwipe(e);
+      queueKeyPress(k, e.pointerId);
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    });
+
+    el.addEventListener('pointermove', function (e) {
+      if (updateSwipe(e)) {
+        // Traveled sideways: this is a page swipe, not a key press.
+        k.swiped = true;
+        cancelQueuedPress(k);
+      }
+    });
+
+    el.addEventListener('pointerup', function (e) {
+      if (editMode) return;
+      if (endSwipe(e)) {
+        k.swiped = true;
+        cancelQueuedPress(k);
+        releaseKey(k, e.pointerId);
+        return;
+      }
+      if (k.pendingPointer !== null && k.pendingPointer !== undefined) {
+        // Neither a swipe nor a released press: keep the queued press honest by
+        // flushing it instead of swallowing the tap.
+        cancelQueuedPress(k);
+        if (k.pointerId === null) pressKey(k, e.pointerId);
+      }
+      releaseKey(k, e.pointerId);
+    });
+
+    el.addEventListener('pointercancel', function (e) {
+      if (editMode) return;
+      swipeTrack = null;
+      cancelQueuedPress(k);
+      releaseKey(k, e.pointerId);
+    });
+
+    el.addEventListener('lostpointercapture', function (e) {
+      if (editMode) return;
+      releaseKey(k, e.pointerId);
+    });
+
+    el.addEventListener('keydown', function (e) {
+      if (!isActivationKey(e.key)) return;
+      e.preventDefault();
+      if (editMode) {
+        if (!e.repeat) handleEditTap(k);
+        return;
+      }
+      if (e.repeat || k.keyDown) return;
+      k.keyDown = true;
+      k.downPos = k.pos;
+      el.classList.add('pressed');
+      wakeWanted = true;
+      requestWakeLock();
+      if (!safeSend({ type: 'keyDown', position: k.downPos })) nudgeConnect();
+    });
+
+    el.addEventListener('keyup', function (e) {
+      if (!isActivationKey(e.key) || !k.keyDown) return;
+      e.preventDefault();
+      k.keyDown = false;
+      var pos = k.downPos !== null && k.downPos !== undefined ? k.downPos : k.pos;
+      if (k.pointerId === null) {
+        el.classList.remove('pressed');
+        k.downPos = null;
+      }
+      safeSend({ type: 'keyUp', position: pos });
+    });
+
+    el.addEventListener('blur', function () {
+      if (!k.keyDown) return;
+      k.keyDown = false;
+      var pos = k.downPos !== null && k.downPos !== undefined ? k.downPos : k.pos;
+      if (k.pointerId === null) {
+        el.classList.remove('pressed');
+        k.downPos = null;
+      }
+      safeSend({ type: 'keyUp', position: pos });
+    });
+
+    // Suppress the synthetic click so buttons never double-trigger.
+    el.addEventListener('click', function (e) { e.preventDefault(); });
+  }
+
+  // -------------------------------------------------------------------------
+  // Screen Wake Lock
+  // -------------------------------------------------------------------------
+  function releaseWakeLock() {
+    var lock = wakeLock;
+    wakeLock = null;
+    if (lock) {
+      try { lock.release(); } catch (err) { /* ignore */ }
+    }
+  }
+
+  function requestWakeLock() {
+    if (!wakeWanted || manualDisconnect) return;
+    if (!('wakeLock' in navigator)) return;
+    if (document.visibilityState !== 'visible') return;
+    if (wakeLock) return;
+    try {
+      navigator.wakeLock.request('screen').then(function (lock) {
+        if (!wakeWanted || manualDisconnect) {
+          try { lock.release(); } catch (err) { /* ignore */ }
+          return;
+        }
+        wakeLock = lock;
+        lock.addEventListener('release', function () {
+          if (wakeLock === lock) wakeLock = null;
+        });
+      }).catch(function () { /* denied or unavailable */ });
+    } catch (err) { /* ignore */ }
+  }
+
+  // -------------------------------------------------------------------------
+  // Control events
+  // -------------------------------------------------------------------------
+  rowsMinusBtn.addEventListener('click', function () { requestResize(rows - 1, columns); });
+  rowsPlusBtn.addEventListener('click', function () { requestResize(rows + 1, columns); });
+  colsMinusBtn.addEventListener('click', function () { requestResize(rows, columns - 1); });
+  colsPlusBtn.addEventListener('click', function () { requestResize(rows, columns + 1); });
+  sizeMinusBtn.addEventListener('click', function () { requestScale(keyScale - limits.scaleStep); });
+  sizePlusBtn.addEventListener('click', function () { requestScale(keyScale + limits.scaleStep); });
+  editBtn.addEventListener('click', function () { setEditMode(!editMode); });
+  resetBtn.addEventListener('click', resetAllLayout);
+  editRenameBtn.addEventListener('click', openLabelModal);
+  editDeselectBtn.addEventListener('click', clearSelection);
+  editSwapBtn.addEventListener('click', requestSwapSelected);
+  editAllBtn.addEventListener('click', function () {
+    if (selectedCells.length === keys.length) clearSelection();
+    else selectAllCells();
+  });
+  pageRenameBtn.addEventListener('click', function () {
+    if (activePageId) openRenamePageModal(activePageId);
+  });
+  pageDeleteBtn.addEventListener('click', requestDeleteActivePage);
+
+  layoutBtn.addEventListener('click', function () {
+    if (focusMode) setFocusMode(false);
+    if (editMode) setEditMode(false);
+    setLayoutPanelOpen(!layoutPanelOpen);
+  });
+  if (vibrateBtn) {
+    vibrateBtn.addEventListener('click', function () {
+      setHapticsEnabled(hapticsOff);
+      // Confirm a switch to ON with one pulse; the OFF tap stays silent, which
+      // is the only way the user can tell the deck really went quiet.
+      if (!hapticsOff) haptic(HAPTIC_KEYPRESS_MS);
+      showToast(hapticsOff ? '진동 꺼짐' : '진동 켜짐 — 버튼을 누를 때 울립니다.');
+    });
+  }
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      toggleTheme();
+      showToast(currentTheme() === 'light' ? '밝은 테마' : '어두운 테마');
+    });
+  }
+  if (fullscreenBtn) {
+    fullscreenBtn.addEventListener('click', toggleFullscreen);
+  }
+  if (focusBtn) focusBtn.addEventListener('click', toggleFocusMode);
+  if (modeCancelBtn) {
+    modeCancelBtn.addEventListener('click', function () {
+      if (editMode) setEditMode(false);
+      if (layoutPanelOpen) setLayoutPanelOpen(false);
+      showToast('조작을 취소하고 일반 보기로 돌아왔습니다.');
+    });
+  }
+
+  actionSheetCancel.addEventListener('click', closeActionSheet);
+  actionSheet.addEventListener('click', function (e) {
+    if (e.target === actionSheet) closeActionSheet();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (sheetOpen) closeActionSheet();
+    }
+  });
+
+  pageAddBtn.addEventListener('click', requestCreatePage);
+
+  labelCancelBtn.addEventListener('click', cancelLabelModal);
+  labelSaveBtn.addEventListener('click', saveLabelModal);
+  labelModal.addEventListener('click', function (e) {
+    if (e.target === labelModal) cancelLabelModal();
+  });
+  labelInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveLabelModal();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      cancelLabelModal();
+    }
+  });
+
+  disconnectBtn.addEventListener('click', openExitMenu);
+  overlayBtn.addEventListener('click', resumeConnect);
+
+  document.addEventListener('contextmenu', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.key')) e.preventDefault();
+  });
+
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  document.addEventListener('dblclick', function (e) {
+    if (e.target && e.target.closest && e.target.closest('input, textarea')) return;
+    e.preventDefault();
+  }, { passive: false });
+
+  window.addEventListener('blur', function () {
+    releaseAllKeyState(true);
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    if (manualDisconnect) return;
+    wakeWanted = true;
+    requestWakeLock();
+    scheduleLayoutGrid();
+    // A socket that looks OPEN after a sleep may already be dead: the watchdog
+    // notices on the next ping, and an obviously stale one is replaced now.
+    if (ws && ws.readyState === WebSocket.OPEN && lastMessageAt && Date.now() - lastMessageAt > DEAD_SOCKET_MS) {
+      try { ws.close(4000, 'stale'); } catch (err) { /* ignore */ }
+      ws = null;
+    }
+    if (!ws) {
+      clearReconnectTimer();
+      connect();
+    }
+  });
+
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    manualDisconnect = false;
+    serverOff = false;
+    authRevoked = false;
+    reconnectAttempt = 0;
+    setOverlay(null);
+    // Close the socket kept from the previous page instance first, otherwise it
+    // stays open unreferenced and the server keeps seeing a ghost client.
+    stopPingWatchdog();
+    var stale = ws;
+    ws = null;
+    if (stale) {
+      try { stale.onopen = stale.onmessage = stale.onerror = stale.onclose = null; } catch (err) { /* ignore */ }
+      try { stale.close(1000, 'pageshow'); } catch (err) { /* ignore */ }
+    }
+    connect();
+  });
+
+  window.addEventListener('pagehide', function () {
+    releaseWakeLock();
+    releaseAllKeyState(false);
+    stopPingWatchdog();
+    var sock = ws;
+    ws = null;
+    if (!sock) return;
+    try {
+      if (sock.readyState === WebSocket.OPEN) sock.send(JSON.stringify({ type: 'disconnect' }));
+    } catch (err) { /* ignore */ }
+    try { sock.close(1000, 'pagehide'); } catch (err) { /* ignore */ }
+  });
+
+  window.addEventListener('beforeunload', function () {
+    var sock = ws;
+    if (sock) {
+      try { sock.close(1000, 'beforeunload'); } catch (err) { /* ignore */ }
+    }
+  });
+
+  var layoutRaf = 0;
+  function scheduleLayoutGrid() {
+    if (layoutRaf) return;
+    if (window.requestAnimationFrame) {
+      layoutRaf = window.requestAnimationFrame(function () {
+        layoutRaf = 0;
+        layoutGrid();
+      });
+    } else {
+      layoutGrid();
+    }
+  }
+
+  window.addEventListener('resize', scheduleLayoutGrid);
+  window.addEventListener('orientationchange', function () {
+    scheduleLayoutGrid();
+    setTimeout(function () { layoutGrid(); }, 120);
+    setTimeout(function () { layoutGrid(); }, 400);
+  });
+  if (window.visualViewport) {
+    try {
+      window.visualViewport.addEventListener('resize', scheduleLayoutGrid);
+    } catch (err) { /* ignore */ }
+  }
+  if (window.screen && window.screen.orientation && window.screen.orientation.addEventListener) {
+    try {
+      window.screen.orientation.addEventListener('change', function () {
+        scheduleLayoutGrid();
+        setTimeout(function () { layoutGrid(); }, 200);
+      });
+    } catch (err) { /* ignore */ }
+  }
+  if (window.ResizeObserver) {
+    try {
+      new ResizeObserver(function () { scheduleLayoutGrid(); }).observe(deckEl);
+    } catch (err) { /* ignore */ }
+  }
+
+  // Registers the worker that makes the page installable. The browser's own
+  // "install app" prompt is shown by the browser (address bar / menu), never by
+  // this page, and the worker caches nothing.
+  function registerInstallWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    // A plain-http LAN address is not a secure context, so the browser refuses
+    // to register anything there. Skip it instead of logging a failure.
+    if (!window.isSecureContext) return;
+    try {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () { /* not installable */ });
+    } catch (err) { /* ignore */ }
+  }
+
+  // -------------------------------------------------------------------------
+  // Boot
+  // -------------------------------------------------------------------------
+  registerInstallWorker();
+  loadLayoutPanelOpen();
+  loadFocusMode();
+  loadHaptics();
+  loadTheme();
+  loadFullscreen();
+  buildGrid();
+  renderAllCells();
+  layoutGrid();
+  setBrightness(100);
+  setConnState('connecting');
+  connect();
+})();
+</script>
+</body>
+</html>
