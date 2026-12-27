@@ -233,6 +233,19 @@ curl -sSL https://raw.githubusercontent.com/nekename/OpenDeck/main/install_opend
 
 ## 4. WebDeck 플러그인 설치 · 삭제 · 업데이트
 
+### 릴리즈(Releases)에서 어떤 파일을 받아야 하나요?
+
+처음 오신 분은 아래 표에서 **내 환경에 맞는 파일 하나만** 고르시면 돼요!
+
+| 파일 이름 | 추천 대상 | 설명 |
+| --- | --- | --- |
+| **`BitgaramWebDeck-Setup-1.0.0.exe`** | **Windows (강력 추천!)** | 더블클릭 한 번으로 `Node.js` · `adb` · `OpenDeck`까지 알아서 설치해 줘요. |
+| **`com.bitgaram.webdeck.sdPlugin-1.0.0-win-x64.zip`** | Windows 오프라인 / 수동 설치 | 압축을 풀어 `%APPDATA%\opendeck\plugins\`에 넣는 버전이에요. |
+| `com.bitgaram.webdeck.sdPlugin-1.0.0-darwin-*.zip` / `linux-*.zip` | macOS / Linux | 아래 방법 C 안내에 따라 넣어 주세요. *(실기기 최종 확인은 추후 진행)* |
+| `Source code (zip / tar.gz)` | 개발자 / 코드 구경용 | GitHub가 자동으로 만드는 소스 코드예요. 일반 설치용은 아니에요! |
+
+> **SmartScreen / Gatekeeper 경고가 뜨나요?** 개인 오픈소스라 비싼 코드 서명 인증서가 없어서 뜨는 흔한 안내예요. 바이러스가 아니며, 소스는 전부 공개(`0BSD`)되어 있으니 안심하셔도 됩니다!
+
 ### 방법 A — 설치 프로그램(`Setup.exe`) (Windows 추천)
 
 1. **`BitgaramWebDeck-Setup-1.0.0.exe`**를 실행합니다.
@@ -303,6 +316,12 @@ New-NetFirewallRule -DisplayName "Bitgaram WebDeck (TCP 3000)" `
 > **잠깐, 막히셨나요? 당황하지 마세요!**
 > - **OpenDeck에 장치가 안 보임** → 폰 서버 스위치가 `켜짐`인지 먼저 확인하세요. (가끔 스위치만 안 켜져 있어요!)
 > - **폰이 접속 안 됨** → 같은 Wi‑Fi인지 확인하고 [10장 문제 해결](#10-문제-해결)을 순서대로 체크하세요.
+
+### iPhone / iPad 사용 팁 & 진동 · 제약 솔직 안내
+
+- **주소창 없는 전체 화면으로 쓰기:** **Safari → 아래 `공유(□↑)` → `홈 화면에 추가`**로 열면 별도 앱이나 우회툴 없이 깔끔한 전체 화면 버튼 판으로 쓸 수 있어요!
+- **왜 진동 · USB가 안 되나요?** iOS는 Safari · Chrome · Edge 등 **모든 브라우저가 같은 애플 `WebKit` 엔진**을 쓰기 때문에 `navigator.vibrate()` 진동 API와 Android식 USB 직결을 지원하지 않습니다. *(브라우저를 바꿔도 똑같아요!)*
+- **추후 업데이트 예정 (`v1.1` 계획):** 우회툴 없이 **순수 HTML 표준 `<input type="checkbox" switch>` + 투명 `<label>` 오버레이**로 iPhone(`iOS 17.4+`, `iOS 26.5+` 포함)에서도 버튼을 직접 탭할 때 가벼운 시스템 햅틱(‘톡!’ 1회)이 울리도록 추가할 계획입니다. *(단, 세기·패턴 조절은 불가하며 iPhone 7+ / 시스템 햅틱 ON 기준 · iPad 제외, 현재 `v1.0.0`에는 미포함)*
 
 ---
 
