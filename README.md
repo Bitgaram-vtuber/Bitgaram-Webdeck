@@ -15,6 +15,8 @@
 서랍 속에서 먼지 쌓이던 남는 폰이나 태블릿, 오늘부터 **장면 전환 · 마이크 음소거 · 효과음 전용 서브 덱**으로 취업시켜 주세요!
 **괜히 20만 원짜리 장비부터 지르기 전에, 일단 책상 위 폰으로 3분만 써 보세요 — 생각보다 꽤 든든할 거예요! 😉**
 
+> **[Windows용 `BitgaramWebDeck-Setup-1.0.0.exe` 바로 다운로드](https://github.com/Bitgaram-vtuber/Bitgaram-Webdeck/releases/download/Bitgaram_Webdeck_Release/BitgaramWebDeck-Setup-1.0.0.exe)** · [전체 릴리즈 페이지 보기](https://github.com/Bitgaram-vtuber/Bitgaram-Webdeck/releases)
+
 ```text
 1. 설치  →  2. OpenDeck 실행  →  3. 폰 서버 켜기  →  4. QR/코드 연결  →  5. 바로 사용
 ```
@@ -239,7 +241,7 @@ curl -sSL https://raw.githubusercontent.com/nekename/OpenDeck/main/install_opend
 
 | 파일 이름 | 추천 대상 | 설명 |
 | --- | --- | --- |
-| **`BitgaramWebDeck-Setup-1.0.0.exe`** | **Windows (강력 추천!)** | 더블클릭 한 번으로 `Node.js` · `adb` · `OpenDeck`까지 알아서 설치해 줘요. |
+| **[`BitgaramWebDeck-Setup-1.0.0.exe`](https://github.com/Bitgaram-vtuber/Bitgaram-Webdeck/releases/download/Bitgaram_Webdeck_Release/BitgaramWebDeck-Setup-1.0.0.exe)** | **Windows (강력 추천!)** | 더블클릭 한 번으로 `Node.js` · `adb` · `OpenDeck`까지 알아서 설치해 줘요. |
 | **`com.bitgaram.webdeck.sdPlugin-1.0.0-win-x64.zip`** | Windows 오프라인 / 수동 설치 | 압축을 풀어 `%APPDATA%\opendeck\plugins\`에 넣는 버전이에요. |
 | `com.bitgaram.webdeck.sdPlugin-1.0.0-darwin-*.zip` / `linux-*.zip` | macOS / Linux | 아래 방법 C 안내에 따라 넣어 주세요. *(실기기 최종 확인은 추후 진행)* |
 | `Source code (zip / tar.gz)` | 개발자 / 코드 구경용 | GitHub가 자동으로 만드는 소스 코드예요. 일반 설치용은 아니에요! |
@@ -248,7 +250,7 @@ curl -sSL https://raw.githubusercontent.com/nekename/OpenDeck/main/install_opend
 
 ### 방법 A — 설치 프로그램(`Setup.exe`) (Windows 추천)
 
-1. **`BitgaramWebDeck-Setup-1.0.0.exe`**를 실행합니다.
+1. **[`BitgaramWebDeck-Setup-1.0.0.exe` 바로 다운로드](https://github.com/Bitgaram-vtuber/Bitgaram-Webdeck/releases/download/Bitgaram_Webdeck_Release/BitgaramWebDeck-Setup-1.0.0.exe)** 후 실행합니다.
    - 코드 서명이 없어 SmartScreen 경고가 뜨면 `추가 정보` → `실행`을 눌러 주세요.
    - **OpenDeck이 실행 중이면** 파일이 잠겨 있어 설치할 수 없으니 트레이까지 완전히 종료하세요.
 2. **[설치 시작]**을 누릅니다. (인터넷 연결 필요)
@@ -304,7 +306,7 @@ New-NetFirewallRule -DisplayName "Bitgaram WebDeck (TCP 3000)" `
 
 처음 한 번만 이 순서대로 따라 하면 됩니다.
 
-1. **플러그인 설치** — 위 [4장](#4-webdeck-플러그인-설치--삭제--업데이트)의 방법 A(`Setup.exe`)로 설치합니다.
+1. **플러그인 설치** — Windows라면 **[`BitgaramWebDeck-Setup-1.0.0.exe` 바로 다운로드](https://github.com/Bitgaram-vtuber/Bitgaram-Webdeck/releases/download/Bitgaram_Webdeck_Release/BitgaramWebDeck-Setup-1.0.0.exe)**해서 실행하세요. *(수동/macOS/Linux는 [4장](#4-webdeck-플러그인-설치--삭제--업데이트) 참고)*
 2. **OpenDeck 실행** — **`Bitgaram WebDeck 제어`** 창이 열립니다. 처음 배지는 **`꺼짐`**인 것이 정상입니다. (창이 안 열리면 브라우저 주소창에 `http://127.0.0.1:3001/` 직접 입력)
 3. **폰 서버 켜기** — 제어 화면의 `폰 웹 덱 서버` 스위치를 **`켜짐`**으로 바꿉니다. 상태가 `켜짐 · 대기 중`으로 바뀌고 QR 코드와 8자리 코드가 나타납니다.
 4. **폰으로 접속** — PC와 같은 Wi‑Fi에서 폰 카메라로 QR 코드를 찍으면 **버튼 15개(5열 × 3행)**가 보입니다. (아직 빈 회색 버튼이어도 정상!)
